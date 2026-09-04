@@ -9,9 +9,9 @@ const indexesPath = resolve(process.cwd(), 'firebase/firestore.indexes.json');
 
 const FULL_ENV: Record<string, string> = {
   VITE_FIREBASE_API_KEY: 'AIzaSy-test-key',
-  VITE_FIREBASE_AUTH_DOMAIN: 'sk-flex-billing-test.firebaseapp.com',
-  VITE_FIREBASE_PROJECT_ID: 'sk-flex-billing-test',
-  VITE_FIREBASE_STORAGE_BUCKET: 'sk-flex-billing-test.appspot.com',
+  VITE_FIREBASE_AUTH_DOMAIN: 'punal-flex-billing-test.firebaseapp.com',
+  VITE_FIREBASE_PROJECT_ID: 'punal-flex-billing-test',
+  VITE_FIREBASE_STORAGE_BUCKET: 'punal-flex-billing-test.appspot.com',
   VITE_FIREBASE_MESSAGING_SENDER_ID: '123456789012',
   VITE_FIREBASE_APP_ID: '1:123456789012:web:abcdef1234567890'
 };
@@ -89,7 +89,7 @@ describe('Firebase env config (readFirebaseConfig)', () => {
     });
     expect(cfg).not.toBeNull();
     expect(cfg!.apiKey).toBe('AIzaSy-test-key');
-    expect(cfg!.projectId).toBe('sk-flex-billing-test');
+    expect(cfg!.projectId).toBe('punal-flex-billing-test');
   });
 });
 

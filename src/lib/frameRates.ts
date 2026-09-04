@@ -1,11 +1,11 @@
 import type { DataService } from '../services/data';
 
 /**
- * The REAL SK Photo Frame price list (supplied by the shop owner, from the
- * printed reference table). Sizes are photo sizes in inches; each column is
- * a frame-width/thickness option with a FIXED price per frame. `null` means
- * that thickness is NOT offered for that size — nothing is invented and no
- * missing price is converted to 0.
+ * The REAL Punal Photo Frame price list (supplied by the shop owner — the
+ * Punal Flex Frame Rate / Price List). Sizes are photo sizes in inches; each
+ * column is a frame-width/thickness option with a FIXED price per frame.
+ * `null` means that thickness is NOT offered for that size — nothing is
+ * invented and no missing price is converted to 0.
  */
 export interface FramePriceSeed {
   size: string;
@@ -15,26 +15,26 @@ export interface FramePriceSeed {
   twoInch: number | null;
 }
 
-export const SK_PHOTO_FRAME_PRICES: FramePriceSeed[] = [
-  { size: '8x6', beading: 70, oneInch: 130, onePointFiveInch: null, twoInch: null },
-  { size: '10x8', beading: 110, oneInch: 175, onePointFiveInch: null, twoInch: null },
-  { size: '12x8', beading: 125, oneInch: 200, onePointFiveInch: 240, twoInch: null },
-  { size: '12x10', beading: 170, oneInch: 250, onePointFiveInch: 290, twoInch: null },
-  { size: '10x15', beading: 190, oneInch: 260, onePointFiveInch: 300, twoInch: null },
-  { size: '12x15', beading: 225, oneInch: 275, onePointFiveInch: 330, twoInch: null },
-  { size: '12x18', beading: 255, oneInch: 350, onePointFiveInch: 400, twoInch: 450 },
-  { size: '12x24', beading: 420, oneInch: 560, onePointFiveInch: 610, twoInch: 660 },
-  { size: '12x30', beading: 500, oneInch: 675, onePointFiveInch: 775, twoInch: 825 },
-  { size: '12x36', beading: 620, oneInch: 740, onePointFiveInch: 835, twoInch: 940 },
-  { size: '16x20', beading: 565, oneInch: 670, onePointFiveInch: 770, twoInch: 910 },
-  { size: '16x24', beading: 675, oneInch: 775, onePointFiveInch: 880, twoInch: 1020 },
-  { size: '18x24', beading: 760, oneInch: 870, onePointFiveInch: 970, twoInch: 1120 },
-  { size: '20x24', beading: 850, oneInch: 950, onePointFiveInch: 1050, twoInch: 1200 },
-  { size: '20x30', beading: 1050, oneInch: 1160, onePointFiveInch: 1310, twoInch: 1600 },
-  { size: '24x36', beading: 1515, oneInch: 1720, onePointFiveInch: 2110, twoInch: 2500 },
-  { size: '30x40', beading: 2150, oneInch: 2680, onePointFiveInch: 2850, twoInch: 3350 },
-  { size: '36x40', beading: 2550, oneInch: 3200, onePointFiveInch: 3500, twoInch: 3950 },
-  { size: '36x48', beading: 3050, oneInch: 3850, onePointFiveInch: 4300, twoInch: 4800 }
+export const PUNAL_PHOTO_FRAME_PRICES: FramePriceSeed[] = [
+  { size: '8x6', beading: 200, oneInch: 250, onePointFiveInch: null, twoInch: null },
+  { size: '10x8', beading: 300, oneInch: 400, onePointFiveInch: null, twoInch: null },
+  { size: '12x8', beading: 480, oneInch: 600, onePointFiveInch: null, twoInch: null },
+  { size: '12x10', beading: 550, oneInch: 650, onePointFiveInch: null, twoInch: null },
+  { size: '15x10', beading: 700, oneInch: 800, onePointFiveInch: null, twoInch: null },
+  { size: '12x15', beading: 750, oneInch: 900, onePointFiveInch: null, twoInch: 1100 },
+  { size: '12x18', beading: 900, oneInch: 1300, onePointFiveInch: null, twoInch: 1600 },
+  { size: '12x24', beading: 1300, oneInch: 1800, onePointFiveInch: null, twoInch: 2200 },
+  { size: '12x30', beading: 1600, oneInch: 2100, onePointFiveInch: null, twoInch: 2500 },
+  { size: '12x36', beading: 1800, oneInch: 2500, onePointFiveInch: null, twoInch: 2900 },
+  { size: '16x20', beading: 1600, oneInch: 2000, onePointFiveInch: null, twoInch: 2400 },
+  { size: '16x24', beading: 2000, oneInch: 2600, onePointFiveInch: null, twoInch: 3000 },
+  { size: '18x24', beading: 2100, oneInch: 2800, onePointFiveInch: null, twoInch: 3200 },
+  { size: '20x24', beading: 2350, oneInch: 3000, onePointFiveInch: null, twoInch: 3400 },
+  { size: '20x30', beading: 2500, oneInch: 3700, onePointFiveInch: null, twoInch: 4100 },
+  { size: '36x24', beading: 3000, oneInch: 4350, onePointFiveInch: null, twoInch: 4750 },
+  { size: '30x40', beading: 4500, oneInch: 6000, onePointFiveInch: null, twoInch: 6500 },
+  { size: '36x40', beading: 4900, oneInch: 7200, onePointFiveInch: null, twoInch: 8100 },
+  { size: '36x48', beading: 5300, oneInch: 8650, onePointFiveInch: null, twoInch: 9300 }
 ];
 
 /** Old (pre size-table) flat row: had `rate`/`minSize` and no `size` key. */
@@ -60,7 +60,7 @@ export async function seedFramePricesIfEmpty(svc: DataService): Promise<number> 
       for (const doc of existing) await svc.delete('frameRates', doc.id);
     }
     let added = 0;
-    for (const p of SK_PHOTO_FRAME_PRICES) {
+    for (const p of PUNAL_PHOTO_FRAME_PRICES) {
       await svc.add('frameRates', {
         size: p.size,
         beading: p.beading,

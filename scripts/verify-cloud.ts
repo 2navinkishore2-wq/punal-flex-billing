@@ -1,5 +1,5 @@
 /**
- * SK Flex Billing — cloud verification script.
+ * Punal Flex Billing — cloud verification script.
  *
  * Drives the APP'S REAL services (FirestoreDataService + createCustomer /
  * createInvoice / recordPayment / ledger / reconcile) against the Firebase
@@ -118,7 +118,7 @@ function draft(customerId: string, customer: InvoiceDraft['customer'], items: In
 }
 
 async function main() {
-  console.log('SK Flex Billing — cloud verification (Firebase emulator, real rules)\n');
+  console.log('Punal Flex Billing — cloud verification (Firebase emulator, real rules)\n');
 
   // ---- devices ---------------------------------------------------------
   const devA = makeDevice('deviceA');

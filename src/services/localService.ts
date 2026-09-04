@@ -1,6 +1,6 @@
 import type { AuthUser, SyncStatus } from '../lib/types';
 import { formatInvoiceNumber, parseInvoiceNumber } from '../lib/billing';
-import { SK_PHOTO_FRAME_PRICES } from '../lib/frameRates';
+import { PUNAL_PHOTO_FRAME_PRICES } from '../lib/frameRates';
 import type { DataService, QuerySpec } from './data';
 
 interface StoreShape {
@@ -103,7 +103,7 @@ export class LocalDataService implements DataService {
   }
 
   /**
-   * Populate the canonical SK Photo Frame size table synchronously, so it is
+   * Populate the canonical Punal Photo Frame size table synchronously, so it is
    * present on first load AND on session restore (page reload) — before any
    * query runs, so the Rates page never flashes an empty table. Migrates the
    * old flat-row shape (rate/minSize) to the size table when present. Only
@@ -116,7 +116,7 @@ export class LocalDataService implements DataService {
     if (entries.length > 0 && !hasOldShape) return;
     if (hasOldShape) this.store.collections.frameRates = {};
     const c = this.col('frameRates');
-    for (const p of SK_PHOTO_FRAME_PRICES) {
+    for (const p of PUNAL_PHOTO_FRAME_PRICES) {
       c[genId()] = {
         size: p.size,
         beading: p.beading,

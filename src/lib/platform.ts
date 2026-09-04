@@ -2,12 +2,12 @@
 
 declare global {
   interface Window {
-    skFlexBilling?: { platform: string; isElectron: boolean };
+    punalFlexBilling?: { platform: string; isElectron: boolean };
   }
 }
 
 export function isElectron(): boolean {
-  return typeof window !== 'undefined' && !!window.skFlexBilling?.isElectron;
+  return typeof window !== 'undefined' && !!window.punalFlexBilling?.isElectron;
 }
 
 export function isNative(): boolean {

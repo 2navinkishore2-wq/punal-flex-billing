@@ -18,7 +18,7 @@ export async function saveBusinessSettings(svc: DataService, s: BusinessSettings
     phone: s.phone,
     email: s.email,
     gst: s.gst,
-    invoicePrefix: (s.invoicePrefix || 'SK').trim(),
+    invoicePrefix: (s.invoicePrefix || 'PF').trim(),
     footer: s.footer,
     paymentNote: s.paymentNote,
     showRateOnInvoice: !!s.showRateOnInvoice

@@ -1,4 +1,4 @@
-/** Shared domain types for SK Flex Billing. */
+/** Shared domain types for Punal Flex Billing. */
 
 export type ProductKey = 'FLEX' | 'VINYL' | 'STAR' | 'SUNPACK' | 'FRAME' | 'CUSTOM';
 
@@ -104,7 +104,7 @@ export interface Payment {
 }
 
 /**
- * One row of the SK Photo Frame price table. `size` is the photo size in
+ * One row of the Punal Photo Frame price table. `size` is the photo size in
  * inches (e.g. "12x18"); each thickness column is the FIXED price per frame
  * for that width option. `null` means that thickness is NOT offered for the
  * size (never 0 — 0 is not a valid price).

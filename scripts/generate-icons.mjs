@@ -1,15 +1,15 @@
-/* Generates app icons from the real SK logo (public/logo.png):
+/* Generates app icons from the real Punal logo (public/logo.png):
  * PWA icons, favicon, Electron/Windows icon, Android launcher mipmaps
  * (legacy + adaptive foreground) and the adaptive background colour.
  * Pure Node built-ins: decodes the source PNG, bilinear-resizes, masks.
  *
  * BRANDING: the background behind the logo is WHITE everywhere (the app
- * icon must be a clean white tile with the SK logo — never a black canvas).
- * The logo itself is used exactly as provided: red "S" + green "K" with
- * their rounded frames; only scaling/masking is applied.
+ * icon must be a clean white tile with the Punal teal emblem — never a
+ * black canvas). The logo itself is used exactly as provided; only
+ * scaling/masking is applied.
  *
  * If the source PNG cannot be decoded, falls back to the placeholder
- * bitmap "SK" renderer so the project always builds.
+ * bitmap "PF" renderer so the project always builds.
  */
 import { deflateSync, inflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -197,7 +197,7 @@ function iconFromLogo(logo, size, mode, bg) {
   const px = Buffer.alloc(size * size * 4);
   if (bg) {
     // Opaque background behind the logo: the logo's own transparent areas
-    // show this colour, so the icon is a clean white tile with the SK logo
+    // show this colour, so the icon is a clean white tile with the Punal logo
     // — never a black square/canvas.
     for (let i = 0; i < size * size; i++) {
       px[i * 4] = bg[0];
@@ -363,4 +363,4 @@ write(
 );
 
 for (const [file, buf] of Object.entries(out)) write(join(root, file), buf);
-console.log(logo ? 'Icons generated from the real SK logo on white.' : 'Fallback placeholder icons generated.');
+console.log(logo ? 'Icons generated from the real Punal logo on white.' : 'Fallback placeholder icons generated.');

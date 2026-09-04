@@ -10,10 +10,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'],
       manifest: {
-        name: 'SK Flex Billing',
-        short_name: 'SK Billing',
+        name: 'Punal Flex Billing',
+        short_name: 'Punal Billing',
         description: 'Billing software for Flex / Sign Board / Printing shop',
-        theme_color: '#0f172a',
+        theme_color: '#0d2f31',
         background_color: '#f1f5f9',
         display: 'standalone',
         start_url: '.',

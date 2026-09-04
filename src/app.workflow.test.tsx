@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /* End-to-end workflow test (demo mode, localStorage backend):
  * login -> add customer -> 10x10 Flex bill = ₹750 -> custom item ->
- * discount + payment -> save -> invoice SK-0001 -> ledger balance. */
+ * discount + payment -> save -> invoice PF-0001 -> ledger balance. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -99,7 +99,7 @@ describe('complete billing workflow', () => {
     await userEv.click(screen.getAllByRole('button', { name: /save invoice/i })[0]);
 
     // --- invoice view ---
-    expect((await screen.findAllByText('SK-0001')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('PF-0001')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('₹1,550').length).toBeGreaterThan(0);
     expect(screen.getAllByText('₹1,500').length).toBeGreaterThan(0);
     expect(screen.getAllByText('₹500').length).toBeGreaterThan(0);
@@ -115,11 +115,11 @@ describe('complete billing workflow', () => {
     expect((await screen.findAllByText('₹1,500')).length).toBeGreaterThan(0); // total billed (after discount)
     expect(screen.getAllByText('₹1,000').length).toBeGreaterThan(0); // total paid
     expect(screen.getAllByText('₹500').length).toBeGreaterThan(0); // outstanding
-    expect(screen.getAllByText(/Invoice SK-0001/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Payment received — Invoice SK-0001/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Invoice PF-0001/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Payment received — Invoice PF-0001/i).length).toBeGreaterThan(0);
   });
 
-  it('assigns sequential invoice numbers SK-0001, SK-0002 without duplicates', async () => {
+  it('assigns sequential invoice numbers PF-0001, PF-0002 without duplicates', async () => {
     const userEv = await signInDemo();
     await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
     await screen.findByRole('heading', { name: /new bill/i });
@@ -139,12 +139,12 @@ describe('complete billing workflow', () => {
       expect((await screen.findAllByText(expected, {}, { timeout: 8000 })).length).toBeGreaterThan(0);
     };
 
-    await makeBill('Amar', 'SK-0001');
+    await makeBill('Amar', 'PF-0001');
     await userEv.click(screen.getByRole('button', { name: /back/i }));
 
     await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
     await screen.findByRole('heading', { name: /new bill/i });
-    await makeBill('Balaji', 'SK-0002');
+    await makeBill('Balaji', 'PF-0002');
   });
 
   it('shows setup guidance when cloud mode is requested without config (strict mode)', async () => {

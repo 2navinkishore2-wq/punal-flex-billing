@@ -127,7 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!service.isOnline()) return;
     if (invoices.length === 0) return;
     reconciledRef.current = true;
-    const prefix = business.invoicePrefix || 'SK';
+    const prefix = business.invoicePrefix || 'PF';
     const timeout = setTimeout(() => {
       service
         .reconcileInvoiceNumbers?.(

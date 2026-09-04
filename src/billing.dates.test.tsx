@@ -16,7 +16,7 @@ import { getBusinessSettings, saveBusinessSettings } from './services/settings';
 import { InvoiceDocument } from './components/InvoiceDocument';
 import { DEFAULT_SETTINGS } from './lib/constants';
 import { formatDate, todayISO } from './lib/format';
-import { SK_PHOTO_FRAME_PRICES } from './lib/frameRates';
+import { PUNAL_PHOTO_FRAME_PRICES } from './lib/frameRates';
 import type { Customer, FramePrice, Invoice, InvoiceDraft, InvoiceItem, Payment } from './lib/types';
 
 // html2canvas cannot run in jsdom; the export buttons must still render.
@@ -57,7 +57,7 @@ const custom2000 = [{ key: 'it1', product: 'CUSTOM' as const, label: 'Photo Fram
 function makeInvoice(over: Partial<Invoice> = {}): Invoice {
   return {
     id: 'inv1',
-    number: 'SK-0001',
+    number: 'PF-0001',
     date: '2026-08-06',
     customerId: 'c1',
     customer: { name: 'Mani', phone: '9876543210', address: '' },
@@ -199,8 +199,8 @@ describe('Invoice document / export', () => {
   it('9 — export/print shows the SAVED Bill Date, never the device date', () => {
     const saved = '2026-08-06';
     const payments: Payment[] = [
-      { id: 'p1', customerId: 'c1', invoiceId: 'inv1', invoiceNumber: 'SK-0001', amount: 500, date: '2026-09-10', method: 'Cash', note: '', createdAt: '2026-09-10T09:00:00.000Z' },
-      { id: 'p2', customerId: 'c1', invoiceId: 'inv1', invoiceNumber: 'SK-0001', amount: 250, date: '2026-09-12', method: 'Cash', note: '', createdAt: '2026-09-12T09:00:00.000Z' }
+      { id: 'p1', customerId: 'c1', invoiceId: 'inv1', invoiceNumber: 'PF-0001', amount: 500, date: '2026-09-10', method: 'Cash', note: '', createdAt: '2026-09-10T09:00:00.000Z' },
+      { id: 'p2', customerId: 'c1', invoiceId: 'inv1', invoiceNumber: 'PF-0001', amount: 250, date: '2026-09-12', method: 'Cash', note: '', createdAt: '2026-09-12T09:00:00.000Z' }
     ];
     render(<InvoiceDocument invoice={makeInvoice({ date: saved })} business={DEFAULT_SETTINGS} payments={payments} />);
     expect(screen.getByText('Bill Date')).toBeInTheDocument();
@@ -261,25 +261,25 @@ describe('Show Rate on Invoice setting persistence', () => {
   });
 });
 
-describe('Frame price table (real SK Photo Frame price list)', () => {
+describe('Frame price table (real Punal Photo Frame price list)', () => {
   it('seeds the exact reference table on first demo sign-in, and never duplicates it', async () => {
     const { svc } = await setup();
     const prices = await svc.query<FramePrice>('frameRates');
-    expect(prices.length).toBe(SK_PHOTO_FRAME_PRICES.length);
-    expect(SK_PHOTO_FRAME_PRICES.length).toBe(19); // 19 sizes in the reference table
+    expect(prices.length).toBe(PUNAL_PHOTO_FRAME_PRICES.length);
+    expect(PUNAL_PHOTO_FRAME_PRICES.length).toBe(19); // 19 sizes in the reference table
     expect(prices.every((p) => p.active)).toBe(true);
     const bySize = (s: string) => prices.find((p) => p.size === s)!;
     // Spot-check values straight from the supplied reference table.
-    expect(bySize('8x6')).toMatchObject({ beading: 70, oneInch: 130, onePointFiveInch: null, twoInch: null });
-    expect(bySize('12x18')).toMatchObject({ beading: 255, oneInch: 350, onePointFiveInch: 400, twoInch: 450 });
-    expect(bySize('36x48')).toMatchObject({ beading: 3050, oneInch: 3850, onePointFiveInch: 4300, twoInch: 4800 });
+    expect(bySize('8x6')).toMatchObject({ beading: 200, oneInch: 250, onePointFiveInch: null, twoInch: null });
+    expect(bySize('12x18')).toMatchObject({ beading: 900, oneInch: 1300, onePointFiveInch: null, twoInch: 1600 });
+    expect(bySize('36x48')).toMatchObject({ beading: 5300, oneInch: 8650, onePointFiveInch: null, twoInch: 9300 });
     // A missing price is null, NEVER 0.
     expect(bySize('8x6').onePointFiveInch).toBeNull();
-    expect(bySize('10x15').twoInch).toBeNull();
+    expect(bySize('15x10').twoInch).toBeNull();
     // A second sign-in must not duplicate the table.
     await svc.signInDemo('Shop Owner');
     const again = await svc.query<FramePrice>('frameRates');
-    expect(again.length).toBe(SK_PHOTO_FRAME_PRICES.length);
+    expect(again.length).toBe(PUNAL_PHOTO_FRAME_PRICES.length);
   });
 
   it('migrates the old flat-row shape to the size table without touching other data', async () => {
@@ -295,7 +295,7 @@ describe('Frame price table (real SK Photo Frame price list)', () => {
     }));
     const svc = new LocalDataService();
     const prices = await svc.query<FramePrice>('frameRates');
-    expect(prices.length).toBe(SK_PHOTO_FRAME_PRICES.length);
+    expect(prices.length).toBe(PUNAL_PHOTO_FRAME_PRICES.length);
     expect(prices.every((p) => typeof p.size === 'string' && 'beading' in p && 'twoInch' in p)).toBe(true);
     // Other collections are untouched.
     const customers = await new LocalDataService().query<Customer>('customers');

@@ -1,7 +1,7 @@
 let cached: string | null = null;
 
 /**
- * Returns the app logo as a PNG data URL. The supplied SK logo
+ * Returns the app logo as a PNG data URL. The supplied Punal logo
  * (public/logo.png) is drawn onto a canvas once and cached; PNG data URLs
  * render 100% reliably in html2canvas / jsPDF exports and in <img> tags on
  * every platform. The logo is used as-is — never resized by the browser at

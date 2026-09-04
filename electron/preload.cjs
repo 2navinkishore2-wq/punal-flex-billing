@@ -1,6 +1,6 @@
 const { contextBridge } = require('electron');
 
-contextBridge.exposeInMainWorld('skFlexBilling', {
+contextBridge.exposeInMainWorld('punalFlexBilling', {
   platform: process.platform,
   isElectron: true
 });

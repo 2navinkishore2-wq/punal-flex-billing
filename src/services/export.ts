@@ -84,7 +84,7 @@ function filenameDate(isoDate: string): string {
 }
 
 /**
- * Invoice filename: `27-08-2026_Mani_Pasanga_SK-0004.pdf` — Bill Date,
+ * Invoice filename: `27-08-2026_Mani_Pasanga_PF-0004.pdf` — Bill Date,
  * customer name and invoice number at a glance; safe characters only.
  * Identical for PDF and JPG (only the extension differs).
  */

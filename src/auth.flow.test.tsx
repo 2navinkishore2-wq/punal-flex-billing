@@ -60,7 +60,7 @@ vi.mock('firebase/auth', () => ({
 // in billing.dates.test.tsx); otherwise each sign-in also writes 19 seed rows.
 vi.mock('./lib/frameRates', () => ({
   seedFramePricesIfEmpty: vi.fn(async () => {}),
-  SK_PHOTO_FRAME_PRICES: []
+  PUNAL_PHOTO_FRAME_PRICES: []
 }));
 
 // Hoist the native credential class so the mock factory and tests share it.
@@ -117,9 +117,9 @@ vi.mock('firebase/firestore', () => {
 
 const CONFIG: FirebaseConfig = {
   apiKey: 'AIzaSy-test-key',
-  authDomain: 'sk-flex-billing-test.firebaseapp.com',
-  projectId: 'sk-flex-billing-test',
-  storageBucket: 'sk-flex-billing-test.appspot.com',
+  authDomain: 'punal-flex-billing-test.firebaseapp.com',
+  projectId: 'punal-flex-billing-test',
+  storageBucket: 'punal-flex-billing-test.appspot.com',
   messagingSenderId: '123456789012',
   appId: '1:123456789012:web:abcdef'
 };

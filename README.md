@@ -1,4 +1,4 @@
-# SK Flex Billing
+# Punal Flex Billing
 
 A fast, professional billing app for a **Flex / Sign Board / Printing shop** — built once, runs on **Web, Windows (EXE) and Android (APK)** from a single codebase with one shared cloud database.
 
@@ -9,18 +9,18 @@ A fast, professional billing app for a **Flex / Sign Board / Printing shop** —
 ## 0. Get the source & releases
 
 **Latest release (APK + Windows installer):** see **Releases** on GitHub —
-[github.com/2navinkishore2-wq/sk-flex/releases](https://github.com/2navinkishore2-wq/sk-flex/releases).
+[github.com/2navinkishore2-wq/punal-flex-billing/releases](https://github.com/2navinkishore2-wq/punal-flex-billing/releases).
 
 **Clone and open in VS Code:**
 
 ```bash
-git clone https://github.com/2navinkishore2-wq/sk-flex.git
-cd sk-flex
+git clone https://github.com/2navinkishore2-wq/punal-flex-billing.git
+cd punal-flex-billing
 npm install
 npm run dev        # opens http://localhost:5173
 ```
 
-Then open the `sk-flex` folder in VS Code. Create `.env` from `.env.example` (see §5) if you want cloud sync; without it the app runs in **Demo mode** (data stays on the device).
+Then open the `punal-flex-billing` folder in VS Code. Create `.env` from `.env.example` (see §5) if you want cloud sync; without it the app runs in **Demo mode** (data stays on the device).
 
 ---
 
@@ -283,7 +283,7 @@ This keeps a single Firebase Auth initialization and the existing `onAuthStateCh
 
 To update the app after code changes: `npm run android:sync` then rebuild.
 
-> **Icons:** all app icons (Android launcher, PWA, Windows EXE) are generated from the official SK logo at `public/logo.png` by `node scripts/generate-icons.mjs` — white background, safe padding, no distortion. To rebrand for a customer, replace `public/logo.png` (+ `public/logo.svg` for the in-app mark), run `npm run icons`, then rebuild the APK/EXE.
+> **Icons:** all app icons (Android launcher, PWA, Windows EXE) are generated from the official Punal Flex logo at `public/logo.png` by `node scripts/generate-icons.mjs` — white background, safe padding, no distortion. To rebrand for another customer, replace `public/logo.png` (+ `public/logo.svg` for the in-app mark), run `npm run icons`, then rebuild the APK/EXE.
 
 ---
 
@@ -331,7 +331,7 @@ Payments are **customer-level** — they never ask you to pick an invoice:
 
 ### Invoice edits (no "edited" transactions)
 
-Editing an invoice **corrects it in place**. The invoice's ledger entry is rewritten to the corrected value, so the customer statement and ledger show only the final invoice amount — e.g. an invoice corrected from ₹3,075 to ₹2,585.50 simply appears as **Invoice SK-0001 ₹2,585.50**. The statement never shows "Invoice … edited / balance reduced / balance increased" rows, and the PDF/JPG always prints the corrected invoice. Billing-time payments entered on the invoice keep their own Payment Dates; payments already received from the customer stay allocated to the invoice.
+Editing an invoice **corrects it in place**. The invoice's ledger entry is rewritten to the corrected value, so the customer statement and ledger show only the final invoice amount — e.g. an invoice corrected from ₹3,075 to ₹2,585.50 simply appears as **Invoice PF-0001 ₹2,585.50**. The statement never shows "Invoice … edited / balance reduced / balance increased" rows, and the PDF/JPG always prints the corrected invoice. Billing-time payments entered on the invoice keep their own Payment Dates; payments already received from the customer stay allocated to the invoice.
 
 ### Rate display on the invoice (Settings toggle)
 
@@ -344,7 +344,7 @@ This is **display-only**: the stored rate and every calculation (Flex ₹7.50, S
 
 ### Customer Statement / Ledger export
 
-On **Customer detail → Statement**, pick a start/end date and download a **PDF** or **JPG** of the customer's full statement: opening balance, every invoice (with its items), every cash receipt/payment (with method and Payment Date), the running balance and the closing/outstanding balance, in chronological order. Payments are never hidden just because they fall between invoices. The exported filename identifies the document, e.g. `27-07-2026_To_08-08-2026_Manipasanga_Flex.pdf` / `.jpg`. This is a separate export from the per-invoice **Download PDF/JPG** on the invoice view — the two never mix. Per-invoice exports are named with the Bill Date, customer and invoice number, e.g. `27-08-2026_Mani_Pasanga_SK-0004.pdf` / `.jpg` (identical base name for PDF and JPG).
+On **Customer detail → Statement**, pick a start/end date and download a **PDF** or **JPG** of the customer's full statement: opening balance, every invoice (with its items), every cash receipt/payment (with method and Payment Date), the running balance and the closing/outstanding balance, in chronological order. Payments are never hidden just because they fall between invoices. The exported filename identifies the document, e.g. `27-07-2026_To_08-08-2026_Manipasanga_Flex.pdf` / `.jpg`. This is a separate export from the per-invoice **Download PDF/JPG** on the invoice view — the two never mix. Per-invoice exports are named with the Bill Date, customer and invoice number, e.g. `27-08-2026_Mani_Pasanga_PF-0004.pdf` / `.jpg` (identical base name for PDF and JPG).
 
 ### Backup
 The cloud database is the primary backup. `Settings → Export Backup` downloads a JSON of everything (customers, invoices, payments, ledger, frame rates, settings); `Restore Backup` re-imports it. Invoices and customers also export to CSV.
@@ -384,13 +384,13 @@ The cloud database is the primary backup. `Settings → Export Backup` downloads
 
 ## 10. Frame Rate Table (where to enter rates)
 
-The real **SK Photo Frame price list** (19 sizes from 8×6 to 36×48 in, each with BEADING / 1 inc / 1.5 inc / 2 inc prices) is **auto-seeded on first sign-in** — only when the frameRates collection is empty or still has the old flat-row shape, so your edits are never overwritten. Open **Rates → Frame Rate Table** to see one row per size:
+The real **Punal Photo Frame price list** (19 sizes from 8×6 to 36×48 in, each with BEEDING / 1-in Wood / 2-in Wood prices) is **auto-seeded on first sign-in** — only when the frameRates collection is empty or still has the old flat-row shape, so your edits are never overwritten. No size offers the 1.5-in option, so that column stays hidden in the UI until a price is entered. Open **Rates → Frame Rate Table** to see one row per size:
 
-| Size | BEADING (₹) | 1 INC (₹) | 1.5 INC (₹) | 2 INC (₹) |
-|---|---|---|---|---|
-| 8x6 | 70 | 130 | — | — |
-| 12x18 | 255 | 350 | 400 | 450 |
-| 36x48 | 3050 | 3850 | 4300 | 4800 |
+| Size | BEEDING (₹) | 1 IN WOOD (₹) | 2 IN WOOD (₹) |
+|---|---|---|---|
+| 8x6 | 200 | 250 | — |
+| 12x18 | 900 | 1300 | 1600 |
+| 36x48 | 5300 | 8650 | 9300 |
 
 Every cell is an inline **number input** — edit a size or a price, leave a price **empty** when that thickness isn't offered (stored as `null`, never `0`), **Add Size** for a new row, and press **Save Changes** (size must be non-empty, `WxH` format, no duplicate sizes). Deleting uses a confirm dialog and applies on save.
 

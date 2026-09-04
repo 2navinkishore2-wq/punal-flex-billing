@@ -36,7 +36,7 @@ export function SettingsPage() {
     try {
       const file = await exportBackup(app.service);
       const stamp = new Date().toISOString().slice(0, 10);
-      triggerTextDownload(JSON.stringify(file, null, 2), `sk-flex-billing-backup-${stamp}.json`);
+      triggerTextDownload(JSON.stringify(file, null, 2), `punal-flex-billing-backup-${stamp}.json`);
       toast('Backup exported', 'success');
     } catch (e) {
       toast('Backup failed: ' + (e as Error).message, 'error');
@@ -87,7 +87,7 @@ export function SettingsPage() {
 
       <Card title="Invoice / Business details" right={<ShieldCheck size={18} color="var(--text-3)" />}>
         <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginBottom: 14 }}>
-          These appear on every new invoice. The application name <b>SK Flex Billing</b> and logo are fixed.
+          These appear on every new invoice. The application name <b>Punal Flex Billing</b> and logo are fixed.
         </div>
         <div className="grid grid-2">
           <Field label="Business address">
@@ -107,8 +107,8 @@ export function SettingsPage() {
             <input className="input" value={form.gst} onChange={(e) => setForm({ ...form, gst: e.target.value })} placeholder="e.g. 33ABCDE1234F1Z5" />
           </Field>
           <Field label="Invoice number prefix">
-            <input className="input" value={form.invoicePrefix} onChange={(e) => setForm({ ...form, invoicePrefix: e.target.value })} maxLength={6} placeholder="SK" />
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>Next numbers look like {form.invoicePrefix || 'SK'}-0001, {form.invoicePrefix || 'SK'}-0002…</div>
+            <input className="input" value={form.invoicePrefix} onChange={(e) => setForm({ ...form, invoicePrefix: e.target.value })} maxLength={6} placeholder="PF" />
+            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>Next numbers look like {form.invoicePrefix || 'PF'}-0001, {form.invoicePrefix || 'PF'}-0002…</div>
           </Field>
         </div>
         <Field label="Invoice footer / thank-you note">
@@ -162,7 +162,7 @@ export function SettingsPage() {
           </Button>
         </Row>
         <div style={{ marginTop: 14, fontSize: 12.5, color: 'var(--text-3)' }}>
-          {APP_NAME} v1.2.1 · One account works on Web, Windows and Android.
+          {APP_NAME} v1.0.0 · One account works on Web, Windows and Android.
         </div>
         <Row style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
           <Button variant="danger" onClick={() => setClearOpen(true)} disabled={clearing}>

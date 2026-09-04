@@ -160,7 +160,7 @@ export function StatementDocument({
         </div>
         <div className="thanks">
           <div style={{ fontWeight: 800, fontSize: 14 }}>{business.footer || 'Thank you for your business!'}</div>
-          <div style={{ color: '#64748b', fontWeight: 400, fontSize: 11, marginTop: 4 }}>SK Flex Billing</div>
+          <div style={{ color: '#64748b', fontWeight: 400, fontSize: 11, marginTop: 4 }}>{APP_NAME}</div>
         </div>
       </div>
 

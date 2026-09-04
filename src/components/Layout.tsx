@@ -16,6 +16,7 @@ import {
 import { useApp } from '../store/AppContext';
 import { SyncPill } from './ui';
 import { getLogoDataUrl } from '../lib/logo';
+import { APP_NAME } from '../lib/constants';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -77,10 +78,10 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* desktop sidebar */}
       <aside className="sidebar">
         <div className="brand">
-          {logo ? <img src={logo} alt="SK Flex Billing" /> : <div className="avatar" style={{ borderRadius: 11, width: 40, height: 40 }}>SK</div>}
+          {logo ? <img src={logo} alt={APP_NAME} /> : <div className="avatar" style={{ borderRadius: 11, width: 40, height: 40 }}>PF</div>}
           <div>
-            <div className="brand-name">SK Flex Billing</div>
-            <div className="brand-sub">Flex & Sign Shop</div>
+            <div className="brand-name">{APP_NAME}</div>
+            <div className="brand-sub">Flex & Frame Billing</div>
           </div>
         </div>
         <nav className="nav">{renderNav(NAV)}</nav>
@@ -103,10 +104,10 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* mobile top bar */}
       <div className="topbar">
         <div className="brand">
-          {logo ? <img src={logo} alt="" /> : <div className="avatar">SK</div>}
+          {logo ? <img src={logo} alt="" /> : <div className="avatar">PF</div>}
           <div>
-            <div className="brand-name" style={{ fontSize: 14.5 }}>SK Flex Billing</div>
-            <div className="brand-sub">Flex & Sign Shop</div>
+            <div className="brand-name" style={{ fontSize: 14.5 }}>{APP_NAME}</div>
+            <div className="brand-sub">Flex & Frame Billing</div>
           </div>
         </div>
         <div className="topbar-right">

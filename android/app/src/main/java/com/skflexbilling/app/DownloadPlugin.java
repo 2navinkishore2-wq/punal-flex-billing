@@ -84,7 +84,7 @@ public class DownloadPlugin extends Plugin {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
         values.put(MediaStore.Downloads.MIME_TYPE, mime);
-        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SKFlexBilling");
+        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/PunalFlexBilling");
         Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         Uri item = null;
         try {
@@ -118,7 +118,7 @@ public class DownloadPlugin extends Plugin {
         try {
             File dir = new File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "SKFlexBilling"
+                "PunalFlexBilling"
             );
             if (!dir.exists() && !dir.mkdirs()) {
                 call.reject("Could not create the Downloads folder");

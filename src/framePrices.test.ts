@@ -39,7 +39,7 @@ describe('frame price settings', () => {
     // reopen = a fresh service instance reads localStorage again
     const reopened = await listFramePrices(new LocalDataService());
     expect(reopened.find((r) => r.size === '12x18')?.beading).toBe(300);
-    expect(reopened.find((r) => r.size === '12x18')?.oneInch).toBe(350); // untouched
+    expect(reopened.find((r) => r.size === '12x18')?.oneInch).toBe(1300); // untouched
   });
 
   it('changing the SIZE is saved (12x18 -> 12x14)', async () => {
@@ -70,7 +70,7 @@ describe('frame price settings', () => {
     const saved = (await listFramePrices(new LocalDataService())).find((r) => r.size === '12x18')!;
     expect(saved.beading).toBeNull();
     expect(saved.onePointFiveInch).toBeNull();
-    expect(saved.oneInch).toBe(350);
+    expect(saved.oneInch).toBe(1300);
   });
 
   it('adds a new size row and deletes an existing one in one save', async () => {
@@ -101,8 +101,8 @@ describe('frame price settings', () => {
 
   it('calculator uses the saved table — changing a rate changes the billed price', async () => {
     const { svc } = await setup();
-    // Reference value: 12x18 Beeding = ₹255
-    expect(framePriceFor(await listFramePrices(svc), '12x18', 'beading')).toBe(255);
+    // Reference value: 12x18 Beeding = ₹900 (Punal table)
+    expect(framePriceFor(await listFramePrices(svc), '12x18', 'beading')).toBe(900);
     await saveFramePrices(svc, [
       { ...rowInput((await listFramePrices(svc)).find((r) => r.size === '12x18')!), beading: 310 }
     ]);

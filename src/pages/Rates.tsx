@@ -62,6 +62,14 @@ export function RatesPage() {
     setDeletedIds([]);
   }, [app.frameRates]);
 
+  // Columns actually offered in the saved table (Punal's list is Beeding /
+  // 1-in Wood / 2-in Wood — no size offers a 1.5-in option, so that column
+  // stays hidden unless the user saves a price for it).
+  const visibleColumns = useMemo(
+    () => FRAME_THICKNESS_COLUMNS.filter((c) => app.frameRates.some((f) => f[c.key] != null)),
+    [app.frameRates]
+  );
+
   const hasChanges = useMemo(() => {
     if (deletedIds.length > 0) return true;
     const current = new Map(app.frameRates.map((f) => [f.id, toEditable(f)]));
@@ -192,7 +200,7 @@ export function RatesPage() {
                 <thead>
                   <tr>
                     <th style={{ minWidth: 90 }}>Size</th>
-                    {FRAME_THICKNESS_COLUMNS.map((c) => (
+                    {visibleColumns.map((c) => (
                       <th key={c.key} className="num" style={{ minWidth: 92 }}>{c.label} (₹)</th>
                     ))}
                     <th>Active</th>
@@ -211,7 +219,7 @@ export function RatesPage() {
                           onChange={(e) => setRow(i, { size: e.target.value })}
                         />
                       </td>
-                      {FRAME_THICKNESS_COLUMNS.map((c) => (
+                      {visibleColumns.map((c) => (
                         <td key={c.key} data-label={c.label} className="num">
                           <input
                             className="input"

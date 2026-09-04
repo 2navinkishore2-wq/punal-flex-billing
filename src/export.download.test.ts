@@ -40,23 +40,23 @@ beforeEach(() => {
 
 describe('Android download — file goes to Downloads, never Quick Share', () => {
   it('PDF: calls the native Download plugin with the exact base64 payload and mime, no share', async () => {
-    await saveFileNative('data:application/pdf;base64,JVBERi0xLjQ=', 'SK-0001-invoice.pdf');
+    await saveFileNative('data:application/pdf;base64,JVBERi0xLjQ=', 'PF-0001-invoice.pdf');
 
     expect(mocks.nativeDownload.saveToDownloads).toHaveBeenCalledTimes(1);
     expect(mocks.nativeDownload.saveToDownloads).toHaveBeenCalledWith({
       data: 'JVBERi0xLjQ=',
-      filename: 'SK-0001-invoice.pdf',
+      filename: 'PF-0001-invoice.pdf',
       mime: 'application/pdf'
     });
     expect(mocks.share.Share.share).not.toHaveBeenCalled();
   });
 
   it('JPEG: saves image/jpeg to Downloads without the share sheet', async () => {
-    await saveFileNative('data:image/jpeg;base64,/9j/4AAQ', 'SK-0002-invoice.jpg');
+    await saveFileNative('data:image/jpeg;base64,/9j/4AAQ', 'PF-0002-invoice.jpg');
 
     expect(mocks.nativeDownload.saveToDownloads).toHaveBeenCalledWith({
       data: '/9j/4AAQ',
-      filename: 'SK-0002-invoice.jpg',
+      filename: 'PF-0002-invoice.jpg',
       mime: 'image/jpeg'
     });
     expect(mocks.share.Share.share).not.toHaveBeenCalled();
@@ -70,17 +70,17 @@ describe('Android download — file goes to Downloads, never Quick Share', () =>
 
 describe('Export filenames identify the document (never generic)', () => {
   it('individual invoice export filename carries Bill Date + customer + invoice number', () => {
-    expect(invoiceFileName('2026-08-27', 'Mani Pasanga', 'SK-0004', 'pdf')).toBe('27-08-2026_Mani_Pasanga_SK-0004.pdf');
-    expect(invoiceFileName('2026-08-27', 'Mani Pasanga', 'SK-0004', 'jpg')).toBe('27-08-2026_Mani_Pasanga_SK-0004.jpg');
+    expect(invoiceFileName('2026-08-27', 'Mani Pasanga', 'PF-0004', 'pdf')).toBe('27-08-2026_Mani_Pasanga_PF-0004.pdf');
+    expect(invoiceFileName('2026-08-27', 'Mani Pasanga', 'PF-0004', 'jpg')).toBe('27-08-2026_Mani_Pasanga_PF-0004.jpg');
     // PDF and JPG share the same base name — only the extension differs.
-    const basePdf = invoiceFileName('2026-08-27', 'Mani Pasanga', 'SK-0004', 'pdf').replace(/\.pdf$/, '');
-    expect(invoiceFileName('2026-08-27', 'Mani Pasanga', 'SK-0004', 'jpg').replace(/\.jpg$/, '')).toBe(basePdf);
+    const basePdf = invoiceFileName('2026-08-27', 'Mani Pasanga', 'PF-0004', 'pdf').replace(/\.pdf$/, '');
+    expect(invoiceFileName('2026-08-27', 'Mani Pasanga', 'PF-0004', 'jpg').replace(/\.jpg$/, '')).toBe(basePdf);
   });
 
   it('unsafe customer characters become underscores; never a generic name', () => {
-    const f = invoiceFileName('2026-08-27', 'Flex & Sign "Shop" / Salem', 'SK-0004', 'pdf');
+    const f = invoiceFileName('2026-08-27', 'Flex & Sign "Shop" / Salem', 'PF-0004', 'pdf');
     expect(f).toMatch(/^27-08-2026_/);
-    expect(f).toContain('SK-0004.pdf');
+    expect(f).toContain('PF-0004.pdf');
     expect(f).not.toContain('&');
     expect(f).not.toContain('"');
     expect(f).not.toContain('/');
@@ -89,7 +89,7 @@ describe('Export filenames identify the document (never generic)', () => {
   });
 
   it('missing date falls back to a safe, still-identifying name', () => {
-    expect(invoiceFileName('', 'Mani Pasanga', 'SK-0004', 'pdf')).toBe('Mani_Pasanga_SK-0004.pdf');
+    expect(invoiceFileName('', 'Mani Pasanga', 'PF-0004', 'pdf')).toBe('Mani_Pasanga_PF-0004.pdf');
   });
 
   it('customer statement export filename carries customer + date range', () => {
@@ -116,7 +116,7 @@ describe('Export filenames identify the document (never generic)', () => {
 describe('Non-Android native platforms keep the cache + share fallback', () => {
   it('uses the Filesystem cache write + share sheet when not on Android', async () => {
     mocks.platform.runtimePlatform.mockReturnValue('ios');
-    await saveFileNative('data:image/jpeg;base64,AA', 'SK-0003-invoice.jpg');
+    await saveFileNative('data:image/jpeg;base64,AA', 'PF-0003-invoice.jpg');
 
     expect(mocks.nativeDownload.saveToDownloads).not.toHaveBeenCalled();
     expect(mocks.filesystem.Filesystem.writeFile).toHaveBeenCalledTimes(1);

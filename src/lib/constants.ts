@@ -1,8 +1,8 @@
 import type { BusinessSettings, ProductKey, ProductRates } from './types';
 
-export const APP_NAME = 'SK Flex Billing';
+export const APP_NAME = 'Punal Flex Billing';
 export const APP_TAGLINE = 'Flex • Star • Sunpack • Vinyl • Frame';
-export const BRAND_COLOR = '#0f172a';
+export const BRAND_COLOR = '#0d9193';
 
 export interface ProductDef {
   key: ProductKey;
@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: BusinessSettings = {
   phone: '',
   email: '',
   gst: '',
-  invoicePrefix: 'SK',
+  invoicePrefix: 'PF',
   footer: 'Thank you for your business!',
   paymentNote: 'Balance payment is expected within 30 days.',
   showRateOnInvoice: false

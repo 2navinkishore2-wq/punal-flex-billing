@@ -97,9 +97,9 @@ describe('invoice totals & status', () => {
   });
 
   it('invoice number formatting and parsing', () => {
-    expect(formatInvoiceNumber('SK', 1)).toBe('SK-0001');
+    expect(formatInvoiceNumber('PF', 1)).toBe('PF-0001');
     expect(formatInvoiceNumber('SK', 42)).toBe('SK-0042');
-    expect(formatInvoiceNumber('', 7)).toBe('SK-0007');
+    expect(formatInvoiceNumber('', 7)).toBe('PF-0007');
     expect(parseInvoiceNumber('SK', 'SK-0042')).toBe(42);
     expect(parseInvoiceNumber('SK', 'ABC')).toBe(-1);
   });

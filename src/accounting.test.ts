@@ -186,7 +186,7 @@ describe('TEST 4 — credit automatically applies to the next invoice', () => {
     expect(inv2.balance).toBe(2000);
 
     const all = await svc.query<Invoice>('invoices');
-    const inv1 = all.find((i) => i.number === 'SK-0001')!;
+    const inv1 = all.find((i) => i.number === 'PF-0001')!;
     const pays = await svc.query<Payment>('payments');
     const ledger = await ledgerOf(svc, customer.id);
     expect(customerBalance(ledger)).toBe(2000); // outstanding after the credit was applied
@@ -194,9 +194,9 @@ describe('TEST 4 — credit automatically applies to the next invoice', () => {
     // The statement tells the whole story cleanly:
     const statement = buildCustomerStatement(customer, ledger, all, pays, '2026-08-01', '2026-08-31');
     expect(statement.rows.map((r) => [r.date, r.type, r.invoiceNumber || '', r.debit, r.credit, r.balanceAfter])).toEqual([
-      ['2026-08-11', 'invoice', 'SK-0001', 1500, 0, 1500],
+      ['2026-08-11', 'invoice', 'PF-0001', 1500, 0, 1500],
       ['2026-08-17', 'payment', '', 0, 2500, -1000], // credit carried (advance)
-      ['2026-08-18', 'invoice', 'SK-0002', 3000, 0, 2000] // credit applied → ₹2,000
+      ['2026-08-18', 'invoice', 'PF-0002', 3000, 0, 2000] // credit applied → ₹2,000
     ]);
     expect(statement.closingBalance).toBe(2000);
     expect(inv1.balance).toBe(0);
@@ -282,13 +282,13 @@ describe('TEST 8 — customer isolation (data never crosses customers)', () => {
     const ledger = await svc.query<LedgerEntry>('ledger');
 
     const sA = buildCustomerStatement(a, ledger, allInvoices, allPays, '2026-08-01', '2026-08-31');
-    expect(sA.rows.some((r) => r.invoiceNumber === 'SK-0002')).toBe(false); // B's invoice never in A's statement
+    expect(sA.rows.some((r) => r.invoiceNumber === 'PF-0002')).toBe(false); // B's invoice never in A's statement
     expect(sA.totalDebit).toBe(1500);
     expect(sA.totalCredit).toBe(500);
     expect(sA.closingBalance).toBe(1000);
 
     const sB = buildCustomerStatement(b, ledger, allInvoices, allPays, '2026-08-01', '2026-08-31');
-    expect(sB.rows.some((r) => r.invoiceNumber === 'SK-0001')).toBe(false);
+    expect(sB.rows.some((r) => r.invoiceNumber === 'PF-0001')).toBe(false);
     expect(sB.totalCredit).toBe(0); // A's payment never reduces B's balance
     expect(sB.totalDebit).toBe(3000);
     expect(sB.closingBalance).toBe(3000);
@@ -331,7 +331,7 @@ describe('Allocation & statement clarity', () => {
     expect(text).not.toContain('adjustment');
     // Clean, human-readable money movement:
     expect(statement.rows.map((r) => r.description)).toEqual([
-      'Invoice SK-0001',
+      'Invoice PF-0001',
       'Cash Receipt (Cash)'
     ]);
   });

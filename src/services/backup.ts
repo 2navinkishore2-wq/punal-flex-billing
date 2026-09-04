@@ -17,7 +17,7 @@ export async function exportBackup(svc: DataService): Promise<BackupFile> {
     data[name] = await svc.query<{ id: string }>(name);
   }
   return {
-    app: 'SK Flex Billing',
+    app: 'Punal Flex Billing',
     version: 1,
     exportedAt: new Date().toISOString(),
     data
@@ -29,8 +29,8 @@ export async function importBackup(
   svc: DataService,
   file: BackupFile
 ): Promise<{ collections: number; documents: number }> {
-  if (!file || file.app !== 'SK Flex Billing' || !file.data || typeof file.data !== 'object') {
-    throw new Error('This file is not a valid SK Flex Billing backup.');
+  if (!file || file.app !== 'Punal Flex Billing' || !file.data || typeof file.data !== 'object') {
+    throw new Error('This file is not a valid Punal Flex Billing backup.');
   }
   let documents = 0;
   let collections = 0;

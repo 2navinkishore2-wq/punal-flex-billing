@@ -1,4 +1,4 @@
-/* SK Flex Billing — Electron main process (Windows EXE)
+/* Punal Flex Billing — Electron main process (Windows EXE)
  *
  * The built web app (dist/) is served over a tiny local HTTP server
  * (http://localhost:PORT). This gives the app a stable secure origin
@@ -109,7 +109,7 @@ async function createWindow() {
     height: 820,
     minWidth: 900,
     minHeight: 600,
-    title: 'SK Flex Billing',
+    title: 'Punal Flex Billing',
     autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     backgroundColor: '#0f172a',

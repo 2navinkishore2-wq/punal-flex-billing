@@ -308,7 +308,7 @@ async function getInvoicePrefix(svc: DataService): Promise<string> {
   // load, so this query target is cached even when the business doc was never
   // created — getDoc of a missing doc would fail while offline.
   const settings = await svc.query<{ id: string; invoicePrefix?: string }>('settings');
-  return settings.find((s) => s.id === 'business')?.invoicePrefix || 'SK';
+  return settings.find((s) => s.id === 'business')?.invoicePrefix || 'PF';
 }
 
 /** Aggregate outstanding across all invoices (fallback if ledger unavailable). */

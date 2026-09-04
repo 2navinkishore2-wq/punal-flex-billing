@@ -5,10 +5,10 @@ import type { FramePrice, InvoiceItem, InvoiceStatus } from './types';
 export type FrameThicknessKey = 'beading' | 'oneInch' | 'onePointFiveInch' | 'twoInch';
 
 export const FRAME_THICKNESS_COLUMNS: { key: FrameThicknessKey; label: string }[] = [
-  { key: 'beading', label: 'BEADING' },
-  { key: 'oneInch', label: '1 INC' },
-  { key: 'onePointFiveInch', label: '1.5 INC' },
-  { key: 'twoInch', label: '2 INC' }
+  { key: 'beading', label: 'BEEDING' },
+  { key: 'oneInch', label: '1 IN WOOD' },
+  { key: 'onePointFiveInch', label: '1.5 IN WOOD' },
+  { key: 'twoInch', label: '2 IN WOOD' }
 ];
 
 /** "12 X 18" / "12×18" / "12x18" -> "12x18" (canonical, lowercase, no spaces). */
@@ -91,12 +91,12 @@ export function calcBalance(total: number, paid: number): number {
   return round2(Math.max(0, sub(total, paid)));
 }
 
-/** "SK-0001" style invoice numbers. */
+/** "PF-0001" style invoice numbers. */
 export function formatInvoiceNumber(prefix: string, n: number): string {
-  return `${prefix || 'SK'}-${String(n).padStart(4, '0')}`;
+  return `${prefix || 'PF'}-${String(n).padStart(4, '0')}`;
 }
 
-/** Parse "SK-0042" -> 42, or -1 if unparsable. */
+/** Parse "PF-0042" -> 42, or -1 if unparsable. */
 export function parseInvoiceNumber(_prefix: string, number: string): number {
   const m = /-(\d+)$/.exec(number);
   if (!m) return -1;

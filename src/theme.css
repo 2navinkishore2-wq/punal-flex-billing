@@ -1,12 +1,12 @@
-/* ============ SK Flex Billing — design system ============ */
+/* ============ Punal Flex Billing — design system ============ */
 :root {
-  --navy-950: #0b1220;
-  --navy-900: #0f172a;
-  --navy-800: #1e293b;
-  --navy-700: #334155;
-  --brand-700: #1d4ed8;
-  --brand-600: #2563eb;
-  --brand-100: #dbeafe;
+  --navy-950: #052628;
+  --navy-900: #0d2f31;
+  --navy-800: #17494b;
+  --navy-700: #226164;
+  --brand-700: #0b7f81;
+  --brand-600: #0d9193;
+  --brand-100: #cdeeee;
   --bg: #f1f5f9;
   --card: #ffffff;
   --text: #0f172a;
@@ -177,7 +177,7 @@ a { color: var(--brand-600); text-decoration: none; }
   width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px;
   background: #fff; color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input:focus, .select:focus, .textarea:focus { border-color: var(--brand-600); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--brand-600); box-shadow: 0 0 0 3px rgba(13, 145, 147, 0.16); }
 .textarea { resize: vertical; min-height: 70px; }
 .input-row { display: flex; gap: 10px; }
 .input-row > * { flex: 1; min-width: 0; }
@@ -235,7 +235,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .sync-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; flex: none; }
 .sync-pill.synced { color: #6ee7b7; } .sync-pill.synced .dot { background: #34d399; }
-.sync-pill.syncing { color: #93c5fd; } .sync-pill.syncing .dot { background: #60a5fa; animation: pulse 1.2s infinite; }
+.sync-pill.syncing { color: #99f6e4; } .sync-pill.syncing .dot { background: #2dd4bf; animation: pulse 1.2s infinite; }
 .sync-pill.offline { color: #fcd34d; } .sync-pill.offline .dot { background: #fbbf24; }
 .sync-pill.error { color: #fca5a5; } .sync-pill.error .dot { background: #f87171; }
 .sync-pill.demo { color: #94a3b8; } .sync-pill.demo .dot { background: #64748b; }
@@ -287,11 +287,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* ============ auth pages ============ */
 .auth-page {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(1200px 600px at 50% -10%, #1e3a8a 0%, var(--navy-900) 55%, #0b1220 100%);
+  background: radial-gradient(1200px 600px at 50% -10%, #0d9193 0%, var(--navy-900) 55%, var(--navy-950) 100%);
   padding: 20px;
 }
 .auth-card { background: #fff; border-radius: 20px; padding: 34px 30px; width: 100%; max-width: 410px; box-shadow: var(--shadow-lg); text-align: center; }
-/* Login logo: the SK logo is drawn full-bleed (to the left/right edges) by
+/* Login logo: the Punal logo is drawn full-bleed (to the left/right edges) by
    getLogoDataUrl, so NO border-radius may be applied here — a rounded box
    clips the logo's own rounded frame at the corners. Sized responsively
    (~75px visual height on phones) with comfortable spacing, never a

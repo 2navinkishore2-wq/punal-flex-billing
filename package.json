@@ -1,8 +1,8 @@
 {
-  "name": "sk-flex-billing",
+  "name": "punal-flex-billing",
   "private": true,
-  "version": "1.2.1",
-  "description": "SK Flex Billing — cross-platform billing app for a Flex/Sign Board printing shop (Web + Android APK + Windows EXE)",
+  "version": "1.0.0",
+  "description": "Punal Flex Billing — cross-platform billing app for a Flex/Sign Board printing shop (Web + Android APK + Windows EXE)",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -64,7 +64,7 @@
   },
   "build": {
     "appId": "com.skflexbilling.app",
-    "productName": "SK Flex Billing",
+    "productName": "Punal Flex Billing",
     "directories": {
       "output": "release"
     },
