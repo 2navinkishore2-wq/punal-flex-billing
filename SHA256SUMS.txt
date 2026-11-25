@@ -1,0 +1,4 @@
+c2039234738739ab27ececf14b404f84739dc809601a4b875972a14d335c5958  Punal-Flex-Billing-v1.3.0-Setup.exe
+259816d6109e4523cf41c332451719365be7c2098a56981c420ecbcdf7c472e6  Punal-Flex-Billing-v1.3.0-Setup.exe.blockmap
+b0fb847bce74f8d31c6458ab5bc83ff454ba02e8f81346b6f7340a6fbf52cdb8  latest.yml
+c8427ea940c80fe3b886f8e925106de2e766b19cd526d2641903fdd3f82370f4  Punal-Flex-Billing-v1.3.0-test.apk

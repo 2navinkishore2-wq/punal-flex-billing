@@ -2,8 +2,39 @@
 
 declare global {
   interface Window {
-    punalFlexBilling?: { platform: string; isElectron: boolean };
+    punalFlexBilling?: PunalBridge;
   }
+}
+
+export interface UpdateStatusPayload {
+  state: string;
+  version?: string | null;
+  hash?: string | null;
+  size?: number | null;
+  percent?: number | null;
+  bytesPerSecond?: number | null;
+  message?: string | null;
+}
+
+export interface AutoUpdateApi {
+  /** Configure the updater. Safe to call repeatedly. */
+  init(): Promise<{ ok: boolean; reason?: string }>;
+  checkForUpdates(): Promise<{ ok: boolean; updateAvailable?: boolean; version?: string | null; error?: string }>;
+  /** Downloads only. Installing requires a separate quitAndInstall(). */
+  downloadUpdate(): Promise<{ ok: boolean; readyToInstall?: boolean; version?: string | null; error?: string }>;
+  quitAndInstall(): Promise<{ ok: boolean; error?: string }>;
+  updateStatus(): Promise<UpdateStatusPayload>;
+  /** Subscribe to live progress events pushed by the main process. */
+  onStatus(cb: (status: UpdateStatusPayload) => void): () => void;
+}
+
+export interface PunalBridge {
+  platform: 'web' | 'electron' | 'android' | 'ios';
+  isElectron: boolean;
+  appVersion?: () => Promise<string>;
+  autoUpdate?: AutoUpdateApi;
+  cacheInfo(): Promise<{ cachedBytes?: number | null }>;
+  clearDisposableCache(): Promise<{ ok: boolean; error?: string; clearedBytes?: number | null }>;
 }
 
 export function isElectron(): boolean {
@@ -11,19 +42,17 @@ export function isElectron(): boolean {
 }
 
 export function isNative(): boolean {
-  // @capacitor/core registers itself on window when running inside a native WebView.
   return typeof window !== 'undefined' && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 }
 
 export type RuntimePlatform = 'web' | 'electron' | 'android' | 'ios';
 
 export function runtimePlatform(): RuntimePlatform {
-  if (isNative()) return 'android'; // only Android target is configured
+  if (isNative()) return 'android';
   if (isElectron()) return 'electron';
   return 'web';
 }
 
-/** Convert a base64 data URL into a Blob. */
 export function dataUrlToBlob(dataUrl: string): Blob {
   const [meta, b64] = dataUrl.split(',');
   const mime = /data:(.*?);base64/.exec(meta)?.[1] || 'application/octet-stream';

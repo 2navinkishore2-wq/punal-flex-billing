@@ -14,14 +14,23 @@ export async function getBusinessSettings(svc: DataService): Promise<BusinessSet
 
 export async function saveBusinessSettings(svc: DataService, s: BusinessSettings): Promise<void> {
   await svc.set('settings', BUSINESS_DOC, {
-    address: s.address,
-    phone: s.phone,
-    email: s.email,
-    gst: s.gst,
+    address: s.address ?? '',
+    phone: s.phone ?? '',
+    email: s.email ?? '',
+    gst: s.gst ?? '',
     invoicePrefix: (s.invoicePrefix || 'PF').trim(),
-    footer: s.footer,
-    paymentNote: s.paymentNote,
-    showRateOnInvoice: !!s.showRateOnInvoice
+    footer: s.footer ?? '',
+    paymentNote: s.paymentNote ?? '',
+    showRateOnInvoice: !!s.showRateOnInvoice,
+    themeId: s.themeId || 'modern-light',
+    // Legacy-safe: a settings document without a QR block stays valid.
+    payment: s.payment
+      ? {
+          enabled: !!s.payment.enabled,
+          imageDataUrl: s.payment.imageDataUrl || '',
+          footerMessage: s.payment.footerMessage || ''
+        }
+      : null
   });
 }
 

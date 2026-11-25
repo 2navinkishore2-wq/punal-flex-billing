@@ -100,12 +100,14 @@ describe('customer save lifecycle', () => {
     await userEv.click(screen.getAllByRole('button', { name: /add customer/i })[0]);
     await screen.findByText(/customer name \*/i);
 
-    // Missing phone -> inline error, modal stays open
+    // Invalid (non-empty) phone -> inline error, modal stays open. Phone is
+    // optional now, but a malformed number is still rejected.
     await userEv.type(screen.getByPlaceholderText(/e\.g\. Ramesh/i), 'Ramesh');
+    await userEv.type(screen.getByPlaceholderText(/98765 43210/i), '12');
     const buttons = screen.getAllByRole('button', { name: /add customer/i });
     await userEv.click(buttons[buttons.length - 1]);
 
-    expect(await screen.findByText(/phone number is required/i)).toBeInTheDocument();
+    expect(await screen.findByText(/valid phone number/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/e\.g\. Ramesh/i)).toBeInTheDocument();
   });
 });

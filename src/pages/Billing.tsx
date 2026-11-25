@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, Trash2, Pencil, Save, Search, UserPlus, RotateCcw } from 'lucide-react';
 import { useApp } from '../store/AppContext';
@@ -24,6 +24,7 @@ import { createInvoice, updateInvoice } from '../services/invoices';
 import { createCustomer, searchCustomers } from '../services/customers';
 import { Button, Card, EmptyState, Field, Modal, Row, SearchInput, useToast } from '../components/ui';
 import { sizeLabel } from '../components/InvoiceDocument';
+import { registerUnsavedCheck } from '../lib/backRegistry';
 
 /** "12x18" -> "12×18" (display form). */
 function displayFrameSize(size: string): string {
@@ -50,6 +51,8 @@ interface ItemForm {
   frameSize: string;
   /** FRAME product: thickness option key (beading / 1 inc / 1.5 inc / 2 inc). */
   frameThickness: FrameThicknessKey;
+  /** Optional Flex / Party / Design name for display and export only. */
+  designName: string;
 }
 
 const emptyForm = (product: ProductKey): ItemForm => ({
@@ -61,9 +64,9 @@ const emptyForm = (product: ProductKey): ItemForm => ({
   name: '',
   unit: 'Nos.',
   frameSize: '',
-  frameThickness: 'beading'
+    frameThickness: 'beading',
+  designName: '',
 });
-
 export function BillingPage() {
   const app = useApp();
   const { invoiceId } = useParams();
@@ -98,6 +101,29 @@ export function BillingPage() {
 
   const [saving, setSaving] = useState(false);
 
+  // ---- unsaved-bill tracking (Android back must never lose a draft) -------
+  // Compare the whole draft against the state it was opened with; staying on
+  // the page keeps the draft intact, leaving asks for confirmation.
+  const snapshot = JSON.stringify({ customerId, items, discountType, discountValue, billDate, note, payments, form, customerSnap });
+  const baselineRef = useRef<string | null>(null);
+  const baselineInvoiceRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (editingInvoice) return;
+    if (baselineRef.current === null) baselineRef.current = snapshot;
+  }, [editingInvoice, snapshot]);
+  useEffect(() => {
+    if (!editingInvoice) return;
+    if (baselineInvoiceRef.current === editingInvoice.id) return;
+    if (customerId === editingInvoice.customerId && items.length === editingInvoice.items.length) {
+      baselineInvoiceRef.current = editingInvoice.id;
+      baselineRef.current = snapshot;
+    }
+  }, [editingInvoice, customerId, items.length, snapshot]);
+  useEffect(
+    () => registerUnsavedCheck(() => !saving && baselineRef.current !== null && snapshot !== baselineRef.current),
+    [snapshot, saving]
+  );
+
   // load invoice for edit mode
   useEffect(() => {
     if (!editingInvoice) return;
@@ -120,7 +146,7 @@ export function BillingPage() {
 
   const selectCustomer = (c: Customer) => {
     setCustomerId(c.id);
-    setCustomerSnap({ name: c.name, phone: c.phone, address: c.address });
+    setCustomerSnap({ name: c.name, phone: c.phone ?? '', address: c.address ?? '' });
     setShowCustomerModal(false);
     setCustSearch('');
   };
@@ -209,7 +235,7 @@ export function BillingPage() {
   const pickFrameSize = (size: string) => {
     const row = findFramePrice(app.frameRates, size);
     const firstOpt = row ? FRAME_THICKNESS_COLUMNS.find((c) => (row[c.key] ?? null) != null && row[c.key]! > 0) : undefined;
-    setForm((f) => ({ ...f, frameSize: size, frameThickness: firstOpt?.key || f.frameThickness }));
+    setForm((f) => ({ ...f, frameSize: size, frameThickness: firstOpt?.key || f.frameThickness, designName: '' }));
   };
 
   const addItem = () => {
@@ -230,6 +256,7 @@ export function BillingPage() {
         rate: round2(r),
         unit: form.unit.trim() || 'Nos.',
         amount: calcCustomAmount(r, qty),
+        designName: form.designName.trim() || undefined,
         note: form.unit.trim() || 'Custom item'
       };
       upsertItem(item);
@@ -254,6 +281,7 @@ export function BillingPage() {
         amount: calcFrameAmount(framePrice, qty),
         frameSize: form.frameSize,
         frameThickness: form.frameThickness,
+        designName: form.designName.trim() || undefined,
         note: `${displayFrameSize(form.frameSize)} in · ${frameThicknessLabel(form.frameThickness)}`
       };
       upsertItem(item);
@@ -276,7 +304,9 @@ export function BillingPage() {
       unit: 'sq.ft',
       qty,
       rate: round2(rate),
-      amount: calcDimensionAmount(area, 1, rate, qty)
+      amount: calcDimensionAmount(area, 1, rate, qty),
+      // Display-only: never part of the area/rate/amount calculation.
+      designName: form.designName.trim() || undefined
     };
     upsertItem(item);
   };
@@ -307,7 +337,8 @@ export function BillingPage() {
       name: item.product === 'CUSTOM' ? item.label : '',
       unit: item.unit || 'Nos.',
       frameSize: item.frameSize || (item.product === 'FRAME' ? frameSizes[0] || '' : ''),
-      frameThickness: (item.frameThickness || 'beading') as FrameThicknessKey
+      frameThickness: (item.frameThickness || 'beading') as FrameThicknessKey,
+      designName: item.designName ?? '',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -374,7 +405,7 @@ export function BillingPage() {
     }
   };
 
-  const customerLabel = customerId ? `${customerSnap.name} · ${customerSnap.phone}` : 'Select customer…';
+  const customerLabel = customerId ? `${customerSnap.name}${customerSnap.phone ? ` · ${customerSnap.phone}` : ''}` : 'Select customer…';
 
   return (
     <div className="page">
@@ -508,6 +539,20 @@ export function BillingPage() {
               </div>
             )}
 
+            <Field label="Flex / Party / Design Name (optional)">
+              <input
+                className="input"
+                placeholder="e.g. Sharma Wedding Flex"
+                value={form.designName}
+                onChange={(e) => setForm({ ...form, designName: e.target.value })}
+                maxLength={80}
+                data-testid="design-name-input"
+              />
+              <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>
+                Printed on the invoice for this item only. It never changes the rate or amount.
+              </div>
+            </Field>
+
             {formError && <div className="form-error" style={{ marginBottom: 10 }}>{formError}</div>}
 
             <Row>
@@ -548,6 +593,7 @@ export function BillingPage() {
                       <tr key={it.key}>
                         <td data-label="Item">
                           <div style={{ fontWeight: 700 }}>{it.label}</div>
+                          {it.designName && it.designName.trim() ? <div style={{ color: 'var(--brand-600)', fontSize: 12.5, fontWeight: 600 }}>{it.designName.trim()}</div> : null}
                           {it.note && it.product !== 'CUSTOM' ? <div style={{ color: 'var(--text-3)', fontSize: 12.5 }}>{it.note}</div> : null}
                         </td>
                         <td data-label="Size">{sizeLabel(it)}</td>
@@ -578,7 +624,7 @@ export function BillingPage() {
                   <input className="input" type="number" inputMode="decimal" placeholder="0" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} data-testid="discount-input" />
                 </div>
               </Field>
-              <Field label="Note on invoice (optional)">
+                          <Field label="Note on invoice (optional)">
                 <input className="input" placeholder="e.g. Delivery on Friday" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
               </Field>
             </div>
@@ -714,7 +760,7 @@ export function BillingPage() {
           <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 14 }}>Quick add customer</div>
           <div className="input-row" style={{ marginBottom: 10 }}>
             <Field label="Name *"><input className="input" value={newCust.name} onChange={(e) => setNewCust({ ...newCust, name: e.target.value })} placeholder="e.g. Ramesh" /></Field>
-            <Field label="Phone *"><input className="input" inputMode="tel" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} placeholder="e.g. 98765 43210" /></Field>
+            <Field label="Phone (optional)"><input className="input" inputMode="tel" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} placeholder="e.g. 98765 43210" /></Field>
           </div>
           <Field label="Address (optional)"><input className="input" value={newCust.address} onChange={(e) => setNewCust({ ...newCust, address: e.target.value })} /></Field>
           <Button block style={{ marginTop: 10 }} onClick={() => void quickAddCustomer()}>Add & Select</Button>

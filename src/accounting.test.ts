@@ -41,7 +41,7 @@ async function setup() {
 function draft(customer: Customer, over: Partial<InvoiceDraft> = {}): InvoiceDraft {
   return {
     customerId: customer.id,
-    customer: { name: customer.name, phone: customer.phone, address: customer.address },
+    customer: { name: customer.name, phone: customer.phone ?? '', address: customer.address ?? '' },
     items: custom(750),
     discountType: 'amount',
     discountValue: 0,

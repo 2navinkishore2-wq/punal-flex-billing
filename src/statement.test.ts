@@ -8,6 +8,7 @@ const CUSTOMER: Customer = {
   phone: '9876543210',
   address: 'Main Road, Salem',
   email: '',
+  notes: null,
   createdAt: '2026-07-01T00:00:00.000Z',
   updatedAt: '2026-07-01T00:00:00.000Z'
 };
@@ -15,7 +16,7 @@ const CUSTOMER: Customer = {
 function invoice(over: Partial<Invoice> & { id: string; number: string; date: string; total: number }): Invoice {
   return {
     customerId: 'c1',
-    customer: { name: CUSTOMER.name, phone: CUSTOMER.phone, address: CUSTOMER.address },
+    customer: { name: CUSTOMER.name, phone: CUSTOMER.phone ?? '', address: CUSTOMER.address ?? '' },
     items: [
       { key: 'it1', product: 'FLEX', label: 'Flex', width: 10, height: 10, area: 100, unit: 'sq.ft', qty: 1, rate: 7.5, amount: 750 }
     ],

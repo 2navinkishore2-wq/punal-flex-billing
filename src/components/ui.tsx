@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Search, X } from 'lucide-react';
 import type { InvoiceStatus, SyncStatus } from '../lib/types';
 import { STATUS_LABEL } from '../lib/format';
+import { registerModalCloser } from '../lib/backRegistry';
+import { subscribeToast } from '../lib/toastBus';
 
 /* ---------------- Button ---------------- */
 export function Button({
@@ -89,6 +91,14 @@ export function Modal({
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  // Android back closes the top-most modal before any navigation happens.
+  useEffect(() => {
+    if (!open) return;
+    return registerModalCloser(() => {
+      onClose();
+      return true;
+    });
   }, [open, onClose]);
   if (!open) return null;
   return (
@@ -233,6 +243,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((t) => [...t, { id, kind, message }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
+
+  // Toasts raised outside React (back button, updater) flow through the bus.
+  useEffect(() => subscribeToast((message, kind) => toast(message, kind)), [toast]);
 
   return (
     <ToastCtx.Provider value={{ toast }}>

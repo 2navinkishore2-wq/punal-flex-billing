@@ -1,4 +1,5 @@
 /** Shared domain types for Punal Flex Billing. */
+import type { PaymentQrSettings } from './payment';
 
 export type ProductKey = 'FLEX' | 'VINYL' | 'STAR' | 'SUNPACK' | 'FRAME' | 'CUSTOM';
 
@@ -13,9 +14,10 @@ export interface AuthUser {
 export interface Customer {
   id: string;
   name: string;
-  phone: string;
-  address: string;
-  email: string;
+  phone: string | null;
+  address: string | null;
+  email: string | null;
+  notes: string | null;
   createdAt: string; // ISO
   updatedAt: string; // ISO
 }
@@ -36,6 +38,37 @@ export interface InvoiceItem {
   frameSize?: string;
   /** For FRAME items: the thickness option key, e.g. "oneInch". */
   frameThickness?: string;
+  /** Optional Flex / Party / Design Name for display and export only. Never changes calculations. */
+  designName?: string;
+}
+
+/** Legacy invoice items are loaded as-is and never lose a present field. */
+export function cloneInvoiceItem(item: InvoiceItem): InvoiceItem {
+  return {
+    key: item.key,
+    product: item.product,
+    label: item.label,
+    width: item.width,
+    height: item.height,
+    area: item.area,
+    unit: item.unit,
+    qty: item.qty,
+    rate: item.rate,
+    amount: item.amount,
+    note: item.note,
+    frameSize: item.frameSize,
+    frameThickness: item.frameThickness,
+    designName: item.designName
+  };
+}
+
+/** Pick the best display description for an item, including the new design name when present. */
+export function itemDescription(item: InvoiceItem): string {
+  if (item.designName && item.designName.trim()) {
+    const base = item.label || '';
+    return base ? `${base} — ${item.designName.trim()}` : item.designName.trim();
+  }
+  return item.label;
 }
 
 export type InvoiceStatus = 'paid' | 'partial' | 'credit';
@@ -129,16 +162,23 @@ export interface ProductRates {
 }
 
 export interface BusinessSettings {
-  address: string;
-  phone: string;
-  email: string;
-  gst: string;
-  invoicePrefix: string;
-  footer: string;
-  paymentNote: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  gst: string | null;
+  invoicePrefix: string | null;
+  footer: string | null;
+  paymentNote: string | null;
   /** Show the per-item Rate column on the customer invoice (display only —
    * never affects the stored rate or the amount calculation). Default OFF. */
-  showRateOnInvoice: boolean;
+  showRateOnInvoice: boolean | null;
+  /** Interface theme id (see lib/themes.ts). Invoice output never uses it. */
+  themeId: string | null;
+  /**
+   * Optional payment QR shown on invoices ("Scan & Pay"). Absent on legacy
+   * settings documents; a missing value means "off".
+   */
+  payment?: PaymentQrSettings | null;
 }
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';

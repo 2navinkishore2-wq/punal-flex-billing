@@ -560,7 +560,48 @@ table.inv-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .mobile-only { display: none !important; }
 }
 
-/* Invoice view detail grid — responsive */
+/* Invoice view detail grid - responsive */
 @media (max-width: 640px) {
   .inv-detail-grid { grid-template-columns: 1fr 1fr !important; gap: 10px; }
 }
+
+/* ============ Payment QR on the invoice (print-safe, theme-independent) ============ */
+.inv-qr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 30px 16px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+}
+.inv-qr-img img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.inv-qr-title { font-size: 14px; font-weight: 800; letter-spacing: 0.02em; color: #0f172a; }
+.inv-qr-note { font-size: 11.5px; color: #475569; margin-top: 3px; max-width: 320px; }
+
+/* QR settings preview (Settings screen only) */
+.qr-preview {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+}
+
+@keyframes punal-spin { to { transform: rotate(360deg); } }
+.spin { animation: punal-spin 0.9s linear infinite; }
+
+

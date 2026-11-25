@@ -3,6 +3,7 @@ import type { BusinessSettings, Invoice, Payment } from '../lib/types';
 import { APP_TAGLINE, APP_NAME } from '../lib/constants';
 import { formatDate, formatINR, STATUS_LABEL } from '../lib/format';
 import { getLogoDataUrl } from '../lib/logo';
+import { paymentQrSrc } from '../lib/payment';
 
 export function sizeLabel(item: { width?: number; height?: number; area?: number; unit?: string; qty: number }): string {
   if (item.width != null && item.height != null) {
@@ -93,6 +94,9 @@ export function InvoiceDocument({
                 <td>{idx + 1}</td>
                 <td>
                   <div style={{ fontWeight: 600 }}>{it.label}</div>
+                  {it.designName && it.designName.trim() ? (
+                    <div style={{ fontWeight: 600, color: '#0d5f61', fontSize: 12 }}>{it.designName.trim()}</div>
+                  ) : null}
                   {it.note ? <div style={{ color: '#64748b', fontSize: 11.5 }}>{it.note}</div> : null}
                 </td>
                 <td>{sizeLabel(it)}</td>
@@ -153,6 +157,19 @@ export function InvoiceDocument({
           </span>
         </div>
       )}
+
+      {/* Payment QR (only when the owner uploaded one and switched it ON) */}
+      {business.payment && business.payment.enabled && business.payment.imageDataUrl ? (
+        <div className="inv-qr">
+          <div className="inv-qr-img">
+            <img src={paymentQrSrc(business.payment.imageDataUrl)} alt="Payment QR" />
+          </div>
+          <div className="inv-qr-text">
+            <div className="inv-qr-title">Scan &amp; Pay</div>
+            {business.payment.footerMessage ? <div className="inv-qr-note">{business.payment.footerMessage}</div> : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="inv-foot">
         <div className="note" style={{ flex: 1 }}>

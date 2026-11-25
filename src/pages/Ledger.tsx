@@ -19,7 +19,7 @@ export function LedgerPage() {
         const stats = ledgerStats(entries);
         return { customer: c, ...stats };
       })
-      .filter((r) => !t || r.customer.name.toLowerCase().includes(t) || r.customer.phone.replace(/\s/g, '').includes(t.replace(/\s/g, '')))
+      .filter((r) => !t || r.customer.name.toLowerCase().includes(t) || (r.customer.phone || '').replace(/\s/g, '').includes(t.replace(/\s/g, '')))
       .sort((a, b) => b.balance - a.balance);
   }, [customers, ledger, term]);
 
@@ -62,7 +62,7 @@ export function LedgerPage() {
                       <b>{r.customer.name}</b>
                       <div style={{ color: 'var(--text-3)', fontSize: 12.5 }}>{r.invoiceCount} invoice{r.invoiceCount === 1 ? '' : 's'}</div>
                     </td>
-                    <td data-label="Phone">{r.customer.phone}</td>
+                    <td data-label="Phone">{r.customer.phone || '—'}</td>
                     <td className="num" data-label="Total Billed">{formatINR(r.billed)}</td>
                     <td className="num" data-label="Total Paid" style={{ color: 'var(--green)' }}>{formatINR(r.paid)}</td>
                     <td className="num" data-label="Outstanding" style={{ color: r.balance > 0 ? 'var(--red)' : 'var(--green)', fontWeight: 800 }}>

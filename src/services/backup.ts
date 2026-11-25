@@ -2,7 +2,16 @@ import type { Customer, Invoice } from '../lib/types';
 import { formatDate, formatINR, groupIndian } from '../lib/format';
 import type { DataService } from './data';
 
-export const BACKUP_COLLECTIONS = ['customers', 'invoices', 'payments', 'ledger', 'frameRates', 'settings'] as const;
+export const BACKUP_COLLECTIONS = [
+  'customers',
+  'invoices',
+  'payments',
+  'ledger',
+  'frameRates',
+  'settings',
+  // Invoice-number counter (Firestore) so restored bills never reuse a number.
+  'counters'
+] as const;
 
 export interface BackupFile {
   app: string;
@@ -78,7 +87,7 @@ export function invoicesToCSV(invoices: Invoice[]): string {
 export function customersToCSV(customers: Customer[]): string {
   const header = ['Name', 'Phone', 'Address', 'Email', 'Added On'];
   const rows = customers.map((c) =>
-    [c.name, c.phone, c.address, c.email, formatDate(c.createdAt.slice(0, 10))].map(csvEscape).join(',')
+    [c.name, c.phone ?? '', c.address ?? '', c.email ?? '', formatDate(c.createdAt.slice(0, 10))].map(csvEscape).join(',')
   );
   return [header.join(','), ...rows].join('\n');
 }

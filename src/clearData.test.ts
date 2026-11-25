@@ -4,8 +4,18 @@
  * app-owned byte must go. */
 import { describe, expect, it, vi } from 'vitest';
 import { clearAllLocalData } from './lib/clearData';
+// ensure the clear-data runtime bridge gets a dummy window shape in tests
+if (typeof window !== 'undefined') {
+  (window as unknown as Record<string, unknown>).punalFlexBilling = {
+    platform: 'web',
+    isElectron: false,
+    cacheInfo: () => ({ cachedBytes: null }),
+    clearDisposableCache: async () => ({ ok: false, error: 'test-only' }),
+  };
+}
 import { LocalDataService } from './services/localService';
 import type { DataService } from './services/data';
+
 
 describe('clearAllLocalData — "Clear Data (All)"', () => {
   it('calls the backend wipe and removes every app-owned localStorage key, keeping auth + cloud', async () => {

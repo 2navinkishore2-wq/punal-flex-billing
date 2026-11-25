@@ -4,6 +4,17 @@ import type { DataService, QuerySpec } from '../services/data';
 import { createService, type DataMode, type ServiceBundle } from '../services/index';
 import { LocalDataService } from '../services/localService';
 import { DEFAULT_RATES, DEFAULT_SETTINGS } from '../lib/constants';
+import { usePlatformBridge } from '../lib/platformBridge';
+import {
+  THEMES,
+  THEME_STORAGE_KEY,
+  applyInvoicePrintCss,
+  applyTheme,
+  loadTheme,
+  normalizeThemeId,
+  saveTheme
+} from '../lib/themes';
+import { emitToast } from '../lib/toastBus';
 
 interface AppStore {
   service: DataService;
@@ -22,6 +33,9 @@ interface AppStore {
   frameRates: FramePrice[];
   business: BusinessSettings;
   rates: ProductRates;
+  /** Active interface theme id (see lib/themes.ts). */
+  theme: string;
+  setTheme: (themeId: string) => void;
   signInGoogle: () => Promise<void>;
   signInDemo: (name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -69,6 +83,8 @@ function useLiveCollection<T extends { id: string }>(svc: DataService, name: str
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  usePlatformBridge();
+
   const [service, setService] = useState<DataService>(cloudBundle.service);
   const [mode, setMode] = useState<DataMode>(cloudBundle.mode);
   const [configured, setConfigured] = useState<boolean>(cloudBundle.configured);
@@ -76,6 +92,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(service.getSyncStatus());
   const [syncError, setSyncError] = useState<string | null>(service.getLastSyncError());
+
+  // ---- theme ---------------------------------------------------------------
+  // Interface only: invoice rendering pins its own neutral print variables, so
+  // changing the theme never changes a PDF/JPG/printout.
+  const [theme, setThemeState] = useState<string>(() => loadTheme());
+
+  const setTheme = useCallback((next: string) => {
+    const id = THEMES.some((t) => t.id === next) ? next : normalizeThemeId(next);
+    saveTheme(id);
+    setThemeState(id);
+  }, []);
+
+  useEffect(() => {
+    applyTheme(theme);
+    applyInvoicePrintCss();
+  }, [theme]);
+
+  // ---- Windows auto update (EXE only) --------------------------------------
+  const updateBootRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const api = window.punalFlexBilling?.autoUpdate;
+    if (!api || updateBootRef.current) return;
+    updateBootRef.current = true;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const ready = await api.init();
+          if (!ready?.ok || cancelled) return;
+          const checked = await api.checkForUpdates();
+          if (cancelled || !checked?.ok || !checked.updateAvailable) return;
+          emitToast(`Punal Flex Billing ${checked.version || ''} is available — downloading…`.replace('  ', ' '), 'info');
+          const dl = await api.downloadUpdate();
+          if (cancelled) return;
+          if (dl?.ok) {
+            emitToast('Update downloaded. Open Settings → App Updates to restart and install.', 'success');
+          } else {
+            emitToast(dl?.error || 'The update could not be downloaded.', 'error');
+          }
+        } catch {
+          /* the Settings screen offers a manual retry */
+        }
+      })();
+    }, 4000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   const [online, setOnline] = useState(service.isOnline());
   const reconciledRef = useRef(false);
 
@@ -120,6 +187,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({ ...DEFAULT_RATES, ...(ratesDoc ? (ratesDoc as unknown as ProductRates) : {}) }),
     [ratesDoc]
   );
+
+  // Adopt the account's saved theme on a fresh device, but never overwrite a
+  // theme the user already picked on this device (localStorage wins).
+  const businessThemeRef = useRef<string | null>(null);
+  useEffect(() => {
+    const fromBusiness = typeof businessDoc?.themeId === 'string' ? businessDoc.themeId : '';
+    if (!fromBusiness || businessThemeRef.current === fromBusiness) return;
+    businessThemeRef.current = fromBusiness;
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch {
+      stored = null;
+    }
+    if (stored) return;
+    const next = normalizeThemeId(fromBusiness);
+    saveTheme(next);
+    setThemeState(next);
+  }, [businessDoc]);
 
   // Reconcile duplicate invoice numbers once per session (online safety net).
   useEffect(() => {
@@ -194,11 +280,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       frameRates,
       business,
       rates,
+      theme,
+      setTheme,
       signInGoogle,
       signInDemo,
       signOut
     }),
-    [service, mode, configured, user, authLoading, syncStatus, syncError, online, customers, invoices, payments, ledger, frameRates, business, rates, signInGoogle, signInDemo, signOut]
+    [service, mode, configured, user, authLoading, syncStatus, syncError, online, customers, invoices, payments, ledger, frameRates, business, rates, theme, setTheme, signInGoogle, signInDemo, signOut]
   );
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

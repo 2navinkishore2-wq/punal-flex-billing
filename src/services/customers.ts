@@ -16,8 +16,7 @@ export interface CustomerInput {
 export function validateCustomer(input: CustomerInput): string | null {
   if (!input.name.trim()) return 'Customer name is required.';
   const phone = normalizePhone(input.phone);
-  if (!phone) return 'Phone number is required.';
-  if (!VALIDATION.phonePattern.test(phone)) return 'Enter a valid phone number (8–15 digits).';
+  if (phone && !VALIDATION.phonePattern.test(phone)) return 'Enter a valid phone number (8–15 digits).';
   if (input.email && !/^\S+@\S+\.\S+$/.test(input.email.trim())) return 'Enter a valid email address.';
   return null;
 }
@@ -46,6 +45,15 @@ export async function updateCustomer(svc: DataService, id: string, input: Custom
   });
 }
 
+export function normalizeCustomer(input: CustomerInput): CustomerInput {
+  return {
+    name: input.name.trim(),
+    phone: normalizePhone(input.phone),
+    address: input.address.trim(),
+    email: input.email.trim()
+  };
+}
+
 export async function deleteCustomer(svc: DataService, id: string): Promise<void> {
   await svc.delete('customers', id);
 }
@@ -55,6 +63,6 @@ export function searchCustomers(customers: Customer[], term: string): Customer[]
   const t = term.trim().toLowerCase();
   if (!t) return customers;
   return customers.filter(
-    (c) => c.name.toLowerCase().includes(t) || c.phone.replace(/\s/g, '').includes(t.replace(/\s/g, ''))
+    (c) => c.name.toLowerCase().includes(t) || (c.phone || '').replace(/\s/g, '').includes(t.replace(/\s/g, ''))
   );
 }

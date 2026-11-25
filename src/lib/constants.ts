@@ -1,8 +1,11 @@
 import type { BusinessSettings, ProductKey, ProductRates } from './types';
 
 export const APP_NAME = 'Punal Flex Billing';
+export const APP_VERSION = '1.3.0';
 export const APP_TAGLINE = 'Flex • Star • Sunpack • Vinyl • Frame';
 export const BRAND_COLOR = '#0d9193';
+
+export const THEME_STORAGE_KEY = 'punal:theme:v1';
 
 export interface ProductDef {
   key: ProductKey;
@@ -37,7 +40,13 @@ export const DEFAULT_SETTINGS: BusinessSettings = {
   invoicePrefix: 'PF',
   footer: 'Thank you for your business!',
   paymentNote: 'Balance payment is expected within 30 days.',
-  showRateOnInvoice: false
+  showRateOnInvoice: false,
+  themeId: 'modern-light',
+  payment: {
+    enabled: false,
+    imageDataUrl: '',
+    footerMessage: 'Scan & pay with your payment app'
+  }
 };
 
 export const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];

@@ -13,6 +13,7 @@ import { CustomerDetailPage } from './pages/CustomerDetail';
 import { LedgerPage } from './pages/Ledger';
 import { RatesPage } from './pages/Rates';
 import { SettingsPage } from './pages/Settings';
+import { BackButtonHandler } from './pages/AndroidBack';
 
 /**
  * Shows the "Clear Data (All)" success message after the data-layer reload:
@@ -81,6 +82,7 @@ export default function App() {
     <HashRouter>
       <AppProvider>
         <ToastProvider>
+          <BackButtonHandler />
           <PostClearToast />
           <Shell />
         </ToastProvider>

@@ -98,7 +98,7 @@ export function CustomerDetailPage() {
   }
 
   const openEdit = () => {
-    setEditInput({ name: customer.name, phone: customer.phone, address: customer.address, email: customer.email });
+    setEditInput({ name: customer.name, phone: customer.phone ?? '', address: customer.address ?? '', email: customer.email ?? '' });
     setEditError('');
     setEditOpen(true);
   };
@@ -156,7 +156,7 @@ export function CustomerDetailPage() {
           <div style={{ flex: 1, minWidth: 200 }}>
             <h1 className="page-title" style={{ marginBottom: 2 }}>{customer.name}</h1>
             <div style={{ color: 'var(--text-2)', fontSize: 14 }}>
-              {customer.phone}
+              {customer.phone || 'No phone'}
               {customer.address ? ` · ${customer.address}` : ''}
               {customer.email ? ` · ${customer.email}` : ''}
             </div>
@@ -327,7 +327,7 @@ export function CustomerDetailPage() {
 
       <Modal open={editOpen} title="Edit Customer" onClose={() => setEditOpen(false)} width={460}>
         <Field label="Customer name *"><input className="input" value={editInput.name} onChange={(e) => setEditInput({ ...editInput, name: e.target.value })} /></Field>
-        <Field label="Phone number *"><input className="input" inputMode="tel" value={editInput.phone} onChange={(e) => setEditInput({ ...editInput, phone: e.target.value })} /></Field>
+        <Field label="Phone number (optional)"><input className="input" inputMode="tel" value={editInput.phone} onChange={(e) => setEditInput({ ...editInput, phone: e.target.value })} /></Field>
         <Field label="Address (optional)"><textarea className="textarea" value={editInput.address} onChange={(e) => setEditInput({ ...editInput, address: e.target.value })} /></Field>
         <Field label="Email (optional)"><input className="input" type="email" value={editInput.email} onChange={(e) => setEditInput({ ...editInput, email: e.target.value })} /></Field>
         {editError && <div className="form-error" style={{ marginBottom: 10 }}>{editError}</div>}

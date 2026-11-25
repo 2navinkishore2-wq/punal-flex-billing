@@ -36,7 +36,7 @@ export function CustomersPage() {
 
   const openEdit = (c: Customer) => {
     setEditing(c);
-    setInput({ name: c.name, phone: c.phone, address: c.address, email: c.email });
+    setInput({ name: c.name, phone: c.phone ?? '', address: c.address ?? '', email: c.email ?? '' });
     setError('');
     setModalOpen(true);
   };
@@ -124,7 +124,7 @@ export function CustomersPage() {
                         <b>{c.name}</b>
                       </div>
                     </td>
-                    <td data-label="Phone">{c.phone}</td>
+                    <td data-label="Phone">{c.phone || '—'}</td>
                     <td data-label="Address" style={{ color: 'var(--text-2)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {c.address || '—'}
                     </td>
@@ -146,7 +146,7 @@ export function CustomersPage() {
         <Field label="Customer name *">
           <input className="input" value={input.name} onChange={(e) => setInput({ ...input, name: e.target.value })} placeholder="e.g. Ramesh" />
         </Field>
-        <Field label="Phone number *">
+        <Field label="Phone number (optional)">
           <input className="input" inputMode="tel" value={input.phone} onChange={(e) => setInput({ ...input, phone: e.target.value })} placeholder="e.g. 98765 43210" />
         </Field>
         <Field label="Address (optional)">

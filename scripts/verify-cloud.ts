@@ -31,7 +31,11 @@ import { getFirestore, doc, getDoc, setDoc, disableNetwork, enableNetwork } from
 import { FirestoreDataService } from '../src/services/firestoreService';
 import { createCustomer } from '../src/services/customers';
 import { createInvoice } from '../src/services/invoices';
+import { DEFAULT_SETTINGS } from '../src/lib/constants';
 import type { Invoice, InvoiceDraft } from '../src/lib/types';
+
+/** Same prefix the app uses when no business settings document exists yet. */
+const INVOICE_PREFIX = DEFAULT_SETTINGS.invoicePrefix || 'PF';
 
 const EMU = { host: '127.0.0.1', firestorePort: 8080, authPort: 9099 };
 const CFG = {
@@ -207,7 +211,7 @@ async function main() {
   // Mirrors the app: after the offline device reloads, the startup
   // reconciliation pass advances the counter past offline-minted numbers.
   const atResume = await devA.svc.query<Invoice>('invoices');
-  await devA.svc.reconcileInvoiceNumbers!('SK', atResume.map((i) => ({ id: i.id, number: i.number, createdAt: i.createdAt })));
+  await devA.svc.reconcileInvoiceNumbers!(INVOICE_PREFIX, atResume.map((i) => ({ id: i.id, number: i.number, createdAt: i.createdAt })));
   const ledgerCount = (await devB.svc.query<{ id: string; customerId: string }>('ledger', {
     where: [{ field: 'customerId', op: '==', value: aliceCustomer.id }]
   })).length;
@@ -233,7 +237,7 @@ async function main() {
     total: 99
   });
   const all = await devB.svc.query<Invoice>('invoices');
-  const fixed = await devB.svc.reconcileInvoiceNumbers!('SK', all.map((i) => ({ id: i.id, number: i.number, createdAt: i.createdAt })));
+  const fixed = await devB.svc.reconcileInvoiceNumbers!(INVOICE_PREFIX, all.map((i) => ({ id: i.id, number: i.number, createdAt: i.createdAt })));
   check('reconcile renumbers the newer duplicate', fixed >= 1, `fixed ${fixed}`);
   const afterReconcile = await devB.svc.query<Invoice>('invoices');
   const numbers = afterReconcile.map((i) => i.number);
@@ -244,10 +248,16 @@ async function main() {
   // ---- [7/8] invoice number allocation ----------------------------------
   console.log('\n[7/8] invoice number allocation');
   const invNext = await createInvoice(devA.svc, draft(aliceCustomer.id, { name: 'Ramesh', phone: '9876543210', address: '' }, [flexItem], 0));
-  const maxBefore = Math.max(...numbers.map((n) => Number(n.replace('SK-', ''))));
-  const nextNum = Number(invNext.number.replace('SK-', ''));
+  // Parse the numeric tail, whatever prefix an older bill was minted with.
+  const numberValue = (n: string) => Number(n.slice(n.lastIndexOf('-') + 1));
+  const maxBefore = Math.max(...numbers.map(numberValue));
+  const nextNum = numberValue(invNext.number);
   check('next online bill gets a number higher than every existing bill', nextNum > maxBefore, `${invNext.number} after max ${maxBefore}`);
-  check('invoice number format is SK-####', /^SK-\d{4}$/.test(invNext.number), invNext.number);
+  check(
+    `invoice number format is ${INVOICE_PREFIX}-####`,
+    new RegExp(`^${INVOICE_PREFIX}-\\d{4}$`).test(invNext.number),
+    invNext.number
+  );
 
   // ---- [8/8] persistence after sign-out / sign-in -----------------------
   console.log('\n[8/8] persistence after sign-out / sign-in');

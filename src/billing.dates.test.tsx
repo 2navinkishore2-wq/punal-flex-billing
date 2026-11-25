@@ -42,7 +42,7 @@ async function setup() {
 function draft(customer: Customer, over: Partial<InvoiceDraft> = {}): InvoiceDraft {
   return {
     customerId: customer.id,
-    customer: { name: customer.name, phone: customer.phone, address: customer.address },
+    customer: { name: customer.name, phone: customer.phone ?? '', address: customer.address ?? '' },
     items: [{ key: 'it1', product: 'FLEX', label: 'Flex', width: 10, height: 10, area: 100, unit: 'sq.ft', qty: 1, rate: 7.5, amount: 750 }],
     discountType: 'amount',
     discountValue: 0,
