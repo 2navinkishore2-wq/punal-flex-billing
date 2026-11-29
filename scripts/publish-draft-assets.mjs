@@ -66,7 +66,11 @@ async function main() {
   // The release is a draft, so it is not reachable by tag — list releases.
   const list = await api('/releases?per_page=50');
   if (!list.res.ok) throw new Error(`list releases failed: ${list.res.status} ${list.text.slice(0, 200)}`);
-  const release = (list.json || []).find((r) => r.tag_name === TAG && r.draft);
+  // Force-moving the git tag makes GitHub orphan a draft's tag name
+  // ("untagged-…"), so fall back to the draft whose name carries the version.
+  const release =
+    (list.json || []).find((r) => r.tag_name === TAG && r.draft) ||
+    (list.json || []).find((r) => r.draft && r.name && r.name.includes(TAG));
   if (!release) throw new Error(`no DRAFT release found for ${TAG}`);
   console.log(`draft release ${release.id} (${release.tag_name}) — ${release.assets.length} existing asset(s)`);
 
@@ -102,7 +106,7 @@ async function main() {
   const notes = await readFile(join(process.cwd(), 'RELEASE_NOTES.md'), 'utf8');
   const patch = await api(`/releases/${release.id}`, {
     method: 'PATCH',
-    body: JSON.stringify({ body: notes, name: 'Punal Flex Billing v1.4.0' })
+    body: JSON.stringify({ body: notes, name: 'Punal Flex Billing v1.4.0', tag_name: TAG })
   });
   if (!patch.res.ok) throw new Error(`update notes failed: ${patch.res.status} ${patch.text.slice(0, 200)}`);
   console.log('release notes updated');
