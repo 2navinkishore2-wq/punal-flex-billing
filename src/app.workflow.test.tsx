@@ -45,8 +45,8 @@ describe('complete billing workflow', () => {
     const userEv = await signInDemo();
 
     // --- go to Billing ---
-    await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
-    await screen.findByRole('heading', { name: /new bill/i });
+    await userEv.click(screen.getAllByRole('link', { name: /new bill/i })[0]);
+    await screen.findByRole('heading', { name: /new bill/i, level: 1 });
 
     // --- quick-add customer Ramesh ---
     await userEv.click(screen.getByRole('button', { name: /new/i }));
@@ -121,8 +121,8 @@ describe('complete billing workflow', () => {
 
   it('assigns sequential invoice numbers PF-0001, PF-0002 without duplicates', async () => {
     const userEv = await signInDemo();
-    await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
-    await screen.findByRole('heading', { name: /new bill/i });
+    await userEv.click(screen.getAllByRole('link', { name: /new bill/i })[0]);
+    await screen.findByRole('heading', { name: /new bill/i, level: 1 });
 
     const makeBill = async (name: string, expected: string) => {
       await userEv.click(screen.getAllByRole('button', { name: /new/i })[0]);
@@ -142,8 +142,8 @@ describe('complete billing workflow', () => {
     await makeBill('Amar', 'PF-0001');
     await userEv.click(screen.getByRole('button', { name: /back/i }));
 
-    await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
-    await screen.findByRole('heading', { name: /new bill/i });
+    await userEv.click(screen.getAllByRole('link', { name: /new bill/i })[0]);
+    await screen.findByRole('heading', { name: /new bill/i, level: 1 });
     await makeBill('Balaji', 'PF-0002');
   });
 

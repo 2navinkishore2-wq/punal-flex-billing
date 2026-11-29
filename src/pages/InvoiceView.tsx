@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Printer, FileDown, Image as ImageIcon, Pencil, HandCoins, PartyPopper } from 'lucide-react';
+import { ArrowLeft, Printer, FileDown, Image as ImageIcon, Pencil, HandCoins, Trash2 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { InvoiceDocument } from '../components/InvoiceDocument';
 import { downloadInvoiceJpg, downloadInvoicePdf, invoiceFileName, printInvoice } from '../services/export';
 import { recordPayment } from '../services/payments';
-import { Button, Card, ConfirmDialog, Field, Modal, Row, Spinner, useToast } from '../components/ui';
+import { Button, ConfirmDialog, Field, Modal, Spinner, useToast } from '../components/ui';
 import { formatINR, formatDate } from '../lib/format';
 
 export function InvoiceViewPage() {
@@ -119,84 +119,133 @@ export function InvoiceViewPage() {
     navigate('/invoices');
   };
 
+  const statusLabel = invoice.status === 'paid' ? 'Paid' : invoice.status === 'partial' ? 'Partial' : 'Credit';
+
   return (
-    <div className="page">
-      <div id="invoice-print-root" ref={printRootRef}>
-        <ScaledPaper wrapRef={scaleWrapRef}>
-          <InvoiceDocument invoice={invoice} business={app.business} payments={invoicePayments} />
-        </ScaledPaper>
+    <div className="page invoice-detail-page">
+      <div className="invoice-detail-bar">
+        <div className="invoice-detail-heading">
+          <button type="button" className="link-back" onClick={() => navigate(-1)}>
+            <ArrowLeft size={14} /> Back
+          </button>
+          <div>
+            <div className="page-eyebrow">Saved bill</div>
+            <h1 className="page-title">{invoice.number}</h1>
+            <p className="page-sub">
+              {invoice.customer.name} · {formatDate(invoice.date)}
+            </p>
+          </div>
+        </div>
+        <div className="invoice-detail-actions">
+          {invoice.balance > 0 && (
+            <Button variant="success" size="sm" onClick={() => setPayOpen(true)}>
+              <HandCoins size={15} /> Payment
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/billing/${invoice.id}`)}>
+            <Pencil size={15} /> Edit
+          </Button>
+          <Button variant="ghost" size="sm" style={{ color: 'var(--red)' }} onClick={() => setDeleteOpen(true)}>
+            <Trash2 size={15} /> Delete
+          </Button>
+        </div>
       </div>
 
-      <div style={{ maxWidth: 794, margin: '0 auto' }}>
-        <Row style={{ marginTop: 18, justifyContent: 'space-between' }}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-            <ArrowLeft size={16} /> Back
-          </Button>
-          <Row>
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/billing/${invoice.id}`)}>
-              <Pencil size={15} /> Edit
-            </Button>
-            {invoice.balance > 0 && (
-              <Button variant="success" size="sm" onClick={() => setPayOpen(true)}>
-                <HandCoins size={15} /> Record Payment
-              </Button>
-            )}
-          </Row>
-        </Row>
-
-        <Row style={{ margin: '14px 0' }}>
-          <Button onClick={() => void doPdf()} disabled={exporting !== null}>
-            {exporting === 'pdf' ? <Spinner /> : <FileDown size={17} />} Download PDF
-          </Button>
-          <Button variant="dark" onClick={() => void doJpg()} disabled={exporting !== null}>
-            {exporting === 'jpg' ? <Spinner /> : <ImageIcon size={17} />} Download JPG
-          </Button>
-          <Button variant="ghost" onClick={() => printInvoice()}>
-            <Printer size={17} /> Print
-          </Button>
-          <Button variant="ghost" style={{ color: 'var(--red)' }} onClick={() => setDeleteOpen(true)}>
-            Delete
-          </Button>
-        </Row>
-        <Card>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14, fontSize: 14 }}>
-            <div>
-              <div style={{ color: 'var(--text-3)', fontSize: 12, fontWeight: 600 }}>Invoice No</div>
-              <b>{invoice.number}</b>
-            </div>
-            <div>
-              <div style={{ color: 'var(--text-3)', fontSize: 12, fontWeight: 600 }}>Bill Date</div>
-              <b>{formatDate(invoice.date)}</b>
-            </div>
-            <div>
-              <div style={{ color: 'var(--text-3)', fontSize: 12, fontWeight: 600 }}>Customer</div>
-              <b>{invoice.customer.name}</b>
-            </div>
-            <div>
-              <div style={{ color: 'var(--text-3)', fontSize: 12, fontWeight: 600 }}>Total</div>
-              <b>{formatINR(invoice.total)}</b>
-            </div>
-            <div>
-              <div style={{ color: 'var(--text-3)', fontSize: 12, fontWeight: 600 }}>Paid</div>
-              <b style={{ color: 'var(--green)' }}>{formatINR(invoice.paid)}</b>
-            </div>
-            <div>
-              <div style={{ color: 'var(--text-3)', fontSize: 12, fontWeight: 600 }}>Balance</div>
-              <b style={{ color: invoice.balance > 0 ? 'var(--red)' : 'var(--green)' }}>{formatINR(invoice.balance)}</b>
+      <div className="invoice-detail">
+        <div className="invoice-detail-main">
+          <div className="invoice-paper-scroll">
+            <div id="invoice-print-root" ref={printRootRef}>
+              <ScaledPaper wrapRef={scaleWrapRef}>
+                <InvoiceDocument invoice={invoice} business={app.business} payments={invoicePayments} />
+              </ScaledPaper>
             </div>
           </div>
-          {invoice.balance === 0 && (
-            <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--green)', fontWeight: 700, fontSize: 14 }}>
-              <PartyPopper size={17} /> Fully paid
+          <p className="page-sub" style={{ fontSize: 11.5 }}>
+            PDF, JPG and Print all use this exact A4 layout — what you see is what your customer gets.
+          </p>
+        </div>
+
+        <aside className="invoice-detail-side">
+          <div className="card totals-panel">
+            <h3>Bill summary</h3>
+            <div className="invoice-side-rows">
+              <div>
+                <span>Invoice no</span>
+                <strong>{invoice.number}</strong>
+              </div>
+              <div>
+                <span>Bill date</span>
+                <strong>{formatDate(invoice.date)}</strong>
+              </div>
+              <div>
+                <span>Items</span>
+                <strong>{invoice.items.length}</strong>
+              </div>
+              <div>
+                <span>Subtotal</span>
+                <strong>{formatINR(invoice.subtotal)}</strong>
+              </div>
+              <div>
+                <span>Discount</span>
+                <strong>− {formatINR(invoice.discount)}</strong>
+              </div>
+              <div>
+                <span>Total</span>
+                <strong>{formatINR(invoice.total)}</strong>
+              </div>
+              <div>
+                <span>Paid</span>
+                <strong style={{ color: 'var(--green)' }}>{formatINR(invoice.paid)}</strong>
+              </div>
+              <div className="invoice-side-balance">
+                <span>Balance</span>
+                <strong>{formatINR(invoice.balance)}</strong>
+              </div>
+            </div>
+            <div className="status-row-wrap">
+              <span className="stat-label" style={{ fontSize: 10.5 }}>Status</span>
+              <span className={`pay-status pay-${invoice.status}`}>{statusLabel}</span>
+            </div>
+            <div className="invoice-quick">
+              <Button onClick={() => void doPdf()} disabled={exporting !== null}>
+                {exporting === 'pdf' ? <Spinner /> : <FileDown size={16} />} Download PDF
+              </Button>
+              <Button variant="dark" onClick={() => void doJpg()} disabled={exporting !== null}>
+                {exporting === 'jpg' ? <Spinner /> : <ImageIcon size={16} />} Download JPG
+              </Button>
+              <Button variant="ghost" onClick={() => printInvoice()}>
+                <Printer size={16} /> Print
+              </Button>
+            </div>
+          </div>
+
+          {invoicePayments.length > 0 && (
+            <div className="card">
+              <div className="card-head">
+                <div className="card-title">Payments</div>
+              </div>
+              <div className="card-body">
+                {invoicePayments.map((p) => (
+                  <div className="list-row" key={p.id}>
+                    <div className="list-row-main">
+                      <strong>{formatINR(p.amount)}</strong>
+                      <span>
+                        {formatDate(p.date)} · {p.method}
+                        {p.note ? ` · ${p.note}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
-        </Card>
+        </aside>
       </div>
 
       {/* payment modal — customer-level, no invoice required, no cap */}
       <Modal open={payOpen} title={`Record payment — ${invoice.customer.name}`} onClose={() => setPayOpen(false)} width={440}>
         <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginBottom: 12 }}>
-          Enter the full amount received (this invoice's balance due is {formatINR(invoice.balance)}).
+          Enter the full amount received (this bill's balance due is {formatINR(invoice.balance)}).
           Any amount above the balance due becomes advance credit for this customer's future bills.
         </div>
         <Field label="Amount (₹)">

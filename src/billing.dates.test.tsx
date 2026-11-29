@@ -349,8 +349,8 @@ describe('Billing screen Bill Date input', () => {
     await userEv.click(screen.getByRole('button', { name: /enter/i }));
     await screen.findByRole('heading', { name: /dashboard/i });
 
-    await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
-    await screen.findByRole('heading', { name: /new bill/i });
+    await userEv.click(screen.getAllByRole('link', { name: /new bill/i })[0]);
+    await screen.findByRole('heading', { name: /new bill/i, level: 1 });
 
     const dateInput = screen.getByTestId('bill-date-input') as HTMLInputElement;
     expect(dateInput.value).toBe(todayISO()); // defaults to today

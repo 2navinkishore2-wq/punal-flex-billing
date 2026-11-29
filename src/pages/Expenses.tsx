@@ -108,14 +108,17 @@ export function ExpensesPage() {
 
   return (
     <div className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <h1 className="page-title">Expenditure</h1>
-          <p className="page-sub">Material, ink, rent and other business costs</p>
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">Management</div>
+          <h1 className="page-title">Expenses</h1>
+          <p className="page-sub">Material, ink, rent and other business costs — kept separate from sales</p>
         </div>
-        <Button onClick={openAdd}>
-          <Plus size={17} /> Add Expense
-        </Button>
+        <div className="page-head-actions">
+          <Button onClick={openAdd}>
+            <Plus size={17} /> Add Expense
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-4" style={{ marginBottom: 16 }}>

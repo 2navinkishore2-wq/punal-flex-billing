@@ -21,8 +21,8 @@ Object.defineProperty(window, 'scrollTo', { value: () => undefined, writable: tr
 vi.mock('html2canvas-pro', () => ({ default: async () => ({ toDataURL: () => 'data:image/jpeg;base64,AA==' }) }));
 
 async function createCustomerAndBill(userEv: ReturnType<typeof userEvent.setup>, name: string, phone: string) {
-  await userEv.click(screen.getAllByRole('link', { name: /billing/i })[0]);
-  await screen.findByRole('heading', { name: /new bill/i });
+  await userEv.click(screen.getAllByRole('link', { name: /new bill/i })[0]);
+  await screen.findByRole('heading', { name: /new bill/i, level: 1 });
   await userEv.click(screen.getAllByRole('button', { name: /new/i })[0]);
   await userEv.type(await screen.findByPlaceholderText(/e\.g\. Ramesh/i), name);
   await userEv.type(screen.getByPlaceholderText(/98765 43210/i), phone);
@@ -33,7 +33,7 @@ async function createCustomerAndBill(userEv: ReturnType<typeof userEvent.setup>,
   await userEv.type(h, '10');
   await userEv.click(screen.getByRole('button', { name: /add item/i }));
   await userEv.click(screen.getAllByRole('button', { name: /save invoice/i })[0]);
-  await screen.findByRole('heading', { name: /invoice/i });
+  await screen.findByRole('heading', { name: /invoice/i, level: 1 });
   await userEv.click(screen.getByRole('button', { name: /back/i }));
 }
 

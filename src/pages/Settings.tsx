@@ -247,8 +247,13 @@ export function SettingsPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Settings</h1>
-      <p className="page-sub">Business details shown on invoices, theme, backup and sync</p>
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">System</div>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-sub">Business details shown on invoices, theme, payment QR, backup and updates</p>
+        </div>
+      </div>
 
       <Card title="Invoice / Business details" right={<ShieldCheck size={18} color="var(--text-3)" />}>
         <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginBottom: 14 }}>

@@ -1,6 +1,7 @@
 import type { AuthUser, SyncStatus } from '../lib/types';
 import { formatInvoiceNumber, parseInvoiceNumber } from '../lib/billing';
 import { PUNAL_PHOTO_FRAME_PRICES } from '../lib/frameRates';
+import { sanitizeForStore } from '../lib/sanitize';
 import type { DataService, QuerySpec } from './data';
 
 interface StoreShape {
@@ -212,7 +213,9 @@ export class LocalDataService implements DataService {
     const existing = this.col(name)[id] || {};
     this.col(name)[id] = {
       ...existing,
-      ...data,
+      // Same sanitisation as the cloud backend, so demo mode stores identical
+      // documents (no undefined keys).
+      ...sanitizeForStore(data),
       createdAt: (existing.createdAt as string) || nowIso(),
       updatedAt: nowIso()
     };
@@ -221,7 +224,7 @@ export class LocalDataService implements DataService {
 
   async add(name: string, data: Record<string, unknown>): Promise<string> {
     const id = genId();
-    this.col(name)[id] = { ...data, createdAt: nowIso(), updatedAt: nowIso() };
+    this.col(name)[id] = { ...sanitizeForStore(data), createdAt: nowIso(), updatedAt: nowIso() };
     this.persist();
     return id;
   }

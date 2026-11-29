@@ -40,14 +40,17 @@ export function InvoicesPage() {
 
   return (
     <div className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <h1 className="page-title">Invoices</h1>
-          <p className="page-sub">Find any bill — search by invoice no, customer, phone or date</p>
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">Workspace</div>
+          <h1 className="page-title">Bill History</h1>
+          <p className="page-sub">Every saved bill with its live balance — search by invoice no, customer, phone or date</p>
         </div>
-        <Button onClick={() => navigate('/billing')}>
-          <Plus size={17} /> New Bill
-        </Button>
+        <div className="page-head-actions">
+          <Button onClick={() => navigate('/billing')}>
+            <Plus size={17} /> New Bill
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -55,9 +58,9 @@ export function InvoicesPage() {
           <div style={{ flex: 1, minWidth: 220 }}>
             <SearchInput value={term} onChange={setTerm} placeholder="Search invoice no, customer, phone, date…" />
           </div>
-          <div className="chips">
+          <div className="sub-nav">
             {FILTERS.map((f) => (
-              <button key={f.key} className={`chip${filter === f.key ? ' active' : ''}`} onClick={() => setFilter(f.key)}>
+              <button key={f.key} className={`sub-nav-link${filter === f.key ? ' active' : ''}`} onClick={() => setFilter(f.key)}>
                 {f.label}
               </button>
             ))}

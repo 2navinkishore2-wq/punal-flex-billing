@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceDraft, InvoiceStatus, LedgerEntry, Payment, PaymentDraft } from '../lib/types';
+import type { Invoice, InvoiceDraft, InvoiceItem, InvoiceStatus, LedgerEntry, Payment, PaymentDraft } from '../lib/types';
 import { calcBalance, invoiceStatus, invoiceTotals } from '../lib/billing';
 import { nowISO, todayISO } from '../lib/format';
 import { add, round2, sub, sum } from '../lib/money';
@@ -22,6 +22,38 @@ function normalizePayments(draft: InvoiceDraft): PaymentDraft[] {
     return [{ amount: round2(draft.paid), date: draft.date, method: 'Cash', note: 'Payment at billing time' }];
   }
   return [];
+}
+
+/**
+ * Rebuild invoice items with ONLY the fields that actually have a value.
+ *
+ * The bill form leaves optional fields (`designName`, `frameSize`, `width`,
+ * `note`…) undefined when they are not used. Firestore rejects a document
+ * containing `undefined` anywhere — including nested inside this array — so
+ * every optional field is dropped when empty and kept, unchanged, when set.
+ * Numbers are copied as-is (never rounded here) so totals cannot drift.
+ */
+export function cleanItems(items: InvoiceItem[]): InvoiceItem[] {
+  return items.map((item) => {
+    const out: InvoiceItem = {
+      key: item.key,
+      product: item.product,
+      label: item.label,
+      qty: item.qty,
+      rate: item.rate,
+      amount: item.amount
+    };
+    if (item.width != null && Number.isFinite(item.width)) out.width = item.width;
+    if (item.height != null && Number.isFinite(item.height)) out.height = item.height;
+    if (item.area != null && Number.isFinite(item.area)) out.area = item.area;
+    if (item.unit != null && item.unit !== '') out.unit = item.unit;
+    if (item.note != null && item.note.trim() !== '') out.note = item.note;
+    if (item.frameSize != null && item.frameSize !== '') out.frameSize = item.frameSize;
+    if (item.frameThickness != null && item.frameThickness !== '') out.frameThickness = item.frameThickness;
+    const designName = item.designName?.trim();
+    if (designName) out.designName = designName;
+    return out;
+  });
 }
 
 /** Validate a draft before saving. Returns a friendly message or null. */
@@ -74,6 +106,86 @@ function settleInvoice(total: number, cashPaid: number, creditApplied: number): 
   return { paid, balance, status };
 }
 
+/**
+ * Make sure an invoice has its ledger + payment records, WITHOUT ever
+ * duplicating or recomputing money that is already stored.
+ *
+ * Used both when a bill is first created and when an interrupted save is
+ * resumed (see createInvoice): rows that already exist are left untouched, so
+ * retrying a failed save can never double-count a payment or add a second
+ * invoice debit. Payments are matched as a multiset (amount + date + method),
+ * so an invoice with two identical cash payments still writes both.
+ */
+async function ensureInvoiceLedger(svc: DataService, invoice: Invoice, payments: PaymentDraft[]): Promise<void> {
+  const ledger = await svc.query<LedgerEntry>('ledger');
+  const hasInvoiceEntry = ledger.some((e) => e.invoiceId === invoice.id && e.type === 'invoice');
+  if (!hasInvoiceEntry) {
+    await addLedgerEntry(svc, {
+      customerId: invoice.customerId,
+      type: 'invoice',
+      date: invoice.createdAt || nowISO(),
+      description: `Invoice ${invoice.number}`,
+      invoiceId: invoice.id,
+      invoiceNumber: invoice.number,
+      amount: invoice.total
+    });
+  }
+
+  // The payment LEDGER row and the payment DOCUMENT are written separately, so
+  // an interruption can leave either one behind. Each is matched on its own
+  // (as a multiset, so two identical ₹500 payments still write twice) and only
+  // the missing half is created — a retry can never duplicate a payment.
+  const unmatchedLedger = ledger.filter((e) => e.invoiceId === invoice.id && e.type === 'payment');
+  const unmatchedDocs = (await svc.query<Payment>('payments')).filter((r) => r.invoiceId === invoice.id);
+  for (const p of payments) {
+    const li = unmatchedLedger.findIndex((e) => round2(Math.abs(Number(e.amount) || 0)) === p.amount);
+    if (li >= 0) unmatchedLedger.splice(li, 1);
+    else {
+      await addLedgerEntry(svc, {
+        customerId: invoice.customerId,
+        type: 'payment',
+        date: invoice.createdAt || nowISO(),
+        paymentDate: p.date,
+        description: `Payment received — Invoice ${invoice.number}${p.method && p.method !== 'Cash' ? ` (${p.method})` : ''}`,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.number,
+        amount: -p.amount
+      });
+    }
+
+    const di = unmatchedDocs.findIndex(
+      (r) => round2(Number(r.amount) || 0) === p.amount && r.date === p.date && (r.method || 'Cash') === p.method
+    );
+    if (di >= 0) {
+      unmatchedDocs.splice(di, 1);
+      continue;
+    }
+    await svc.add('payments', {
+      customerId: invoice.customerId,
+      invoiceId: invoice.id,
+      invoiceNumber: invoice.number,
+      amount: p.amount,
+      date: p.date,
+      method: p.method,
+      note: p.note || '',
+      createdAt: invoice.createdAt || nowISO()
+    });
+  }
+}
+
+export interface CreateInvoiceOptions {
+  /**
+   * Client-generated invoice document id. The bill screen keeps one id for the
+   * draft it is editing, so if a save fails half-way (e.g. the invoice document
+   * was written but a ledger write failed) pressing Save again completes THAT
+   * bill instead of creating a duplicate.
+   */
+  id?: string;
+  /** True when retrying the identical draft: finish the interrupted save
+   * instead of rebuilding it (money already stored is never recomputed). */
+  resume?: boolean;
+}
+
 /** Create a new invoice + ledger entries (invoice debit, optional payments).
  *
  * If the customer already has advance/credit (an earlier overpayment), that
@@ -84,96 +196,69 @@ function settleInvoice(total: number, cashPaid: number, creditApplied: number): 
  * (negative) running balance, so it carries forward naturally and is never
  * double-counted.
  */
-export async function createInvoice(svc: DataService, draft: InvoiceDraft): Promise<Invoice> {
+export async function createInvoice(
+  svc: DataService,
+  draft: InvoiceDraft,
+  opts: CreateInvoiceOptions = {}
+): Promise<Invoice> {
   const err = validateInvoiceDraft(draft);
   if (err) throw new Error(err);
-  const billDate = draft.date || todayISO();
-  const payments = normalizePayments(draft);
+  const items = cleanItems(draft.items);
+  const cleanDraft: InvoiceDraft = { ...draft, items, note: draft.note?.trim() || '' };
+
+  // Retry path: this draft already has a document id. If that bill exists the
+  // earlier attempt got at least as far as writing it — never create another.
+  if (opts.id) {
+    const existing = await svc.get<Invoice>('invoices', opts.id);
+    if (existing) {
+      if (!opts.resume) return updateInvoice(svc, existing, cleanDraft);
+      await ensureInvoiceLedger(svc, existing, normalizePayments(cleanDraft));
+      return existing;
+    }
+  }
+
+  const billDate = cleanDraft.date || todayISO();
+  const payments = normalizePayments(cleanDraft);
   const cashPaid = round2(sum(payments.map((p) => p.amount)));
-  const t = invoiceTotals(draft.items, draft.discountType, draft.discountValue);
-  const credit = await availableCredit(svc, draft.customerId);
+  const t = invoiceTotals(items, cleanDraft.discountType, cleanDraft.discountValue);
+  const credit = await availableCredit(svc, cleanDraft.customerId);
   const creditApplied = round2(Math.min(credit, Math.max(0, sub(t.total, cashPaid))));
   const { paid, balance, status } = settleInvoice(t.total, cashPaid, creditApplied);
   const prefix = await getInvoicePrefix(svc);
   const number = await svc.nextInvoiceNumber(prefix);
   const createdAt = nowISO();
-  const id = await svc.add('invoices', {
+  const payload = {
     number,
     date: billDate,
-    customerId: draft.customerId,
-    customer: draft.customer,
-    items: draft.items,
+    customerId: cleanDraft.customerId,
+    customer: cleanDraft.customer,
+    items,
     subtotal: t.subtotal,
-    discountType: draft.discountType,
-    discountValue: draft.discountValue,
+    discountType: cleanDraft.discountType,
+    discountValue: cleanDraft.discountValue,
     discount: t.discount,
     total: t.total,
     paid,
     balance,
     status,
     creditApplied: creditApplied > 0 ? creditApplied : 0,
-    note: draft.note || '',
-    version: 1,
-    createdAt,
-    updatedAt: createdAt
-  });
-
-  // Ledger: invoice debit (+total)
-  await addLedgerEntry(svc, {
-    customerId: draft.customerId,
-    type: 'invoice',
-    date: createdAt,
-    description: `Invoice ${number}`,
-    invoiceId: id,
-    invoiceNumber: number,
-    amount: t.total
-  });
-  // Payments: one ledger entry + one payment record each, with its own
-  // Payment Date (may differ from the Bill Date).
-  for (const p of payments) {
-    await addLedgerEntry(svc, {
-      customerId: draft.customerId,
-      type: 'payment',
-      date: createdAt,
-      paymentDate: p.date,
-      description: `Payment received — Invoice ${number}${p.method && p.method !== 'Cash' ? ` (${p.method})` : ''}`,
-      invoiceId: id,
-      invoiceNumber: number,
-      amount: -p.amount
-    });
-    await svc.add('payments', {
-      customerId: draft.customerId,
-      invoiceId: id,
-      invoiceNumber: number,
-      amount: p.amount,
-      date: p.date,
-      method: p.method,
-      note: p.note || '',
-      createdAt
-    });
-  }
-
-  return {
-    id,
-    number,
-    date: billDate,
-    customerId: draft.customerId,
-    customer: draft.customer,
-    items: draft.items,
-    subtotal: t.subtotal,
-    discountType: draft.discountType,
-    discountValue: draft.discountValue,
-    discount: t.discount,
-    total: t.total,
-    paid,
-    balance,
-    status,
-    creditApplied: creditApplied > 0 ? creditApplied : 0,
-    note: draft.note,
+    note: cleanDraft.note || '',
     version: 1,
     createdAt,
     updatedAt: createdAt
   };
+  const id = opts.id ? (await svc.set('invoices', opts.id, payload), opts.id) : await svc.add('invoices', payload);
+
+  const invoice: Invoice = {
+    id,
+    ...payload
+  };
+
+  // Ledger: invoice debit (+total) and one payment record per payment, each
+  // keeping its own Payment Date (may differ from the Bill Date).
+  await ensureInvoiceLedger(svc, invoice, payments);
+
+  return invoice;
 }
 
 /**
@@ -189,16 +274,22 @@ export async function createInvoice(svc: DataService, draft: InvoiceDraft): Prom
  *  - Payments previously allocated to this invoice from a customer-level
  *    "Receive Payment" are preserved, as is the credit applied at creation.
  *
+ * Optional fields that the user cleared (design name, note, address…) are
+ * written as '' / omitted, never as undefined, so clearing them actually
+ * clears them in Firestore.
+ *
  * The running balance shown to users is always recomputed from the ledger, so
  * the in-place rewrite never leaves a stale balance visible.
  */
 export async function updateInvoice(svc: DataService, invoice: Invoice, draft: InvoiceDraft): Promise<Invoice> {
   const err = validateInvoiceDraft(draft);
   if (err) throw new Error(err);
+  const items = cleanItems(draft.items);
+  const note = draft.note?.trim() || '';
   const billDate = draft.date || todayISO();
   const payments = normalizePayments(draft);
   const cashPaidNew = round2(sum(payments.map((p) => p.amount)));
-  const t = invoiceTotals(draft.items, draft.discountType, draft.discountValue);
+  const t = invoiceTotals(items, draft.discountType, draft.discountValue);
   const updatedAt = nowISO();
 
   // Use the freshest invoice doc: the passed snapshot may be stale (e.g. a
@@ -220,7 +311,7 @@ export async function updateInvoice(svc: DataService, invoice: Invoice, draft: I
     date: billDate,
     customerId: draft.customerId,
     customer: draft.customer,
-    items: draft.items,
+    items,
     subtotal: t.subtotal,
     discountType: draft.discountType,
     discountValue: draft.discountValue,
@@ -230,7 +321,7 @@ export async function updateInvoice(svc: DataService, invoice: Invoice, draft: I
     balance,
     status,
     creditApplied,
-    note: draft.note || '',
+    note,
     version: (invoice.version || 1) + 1,
     updatedAt
   });
@@ -288,7 +379,8 @@ export async function updateInvoice(svc: DataService, invoice: Invoice, draft: I
   return {
     ...invoice,
     ...draft,
-    items: draft.items,
+    items,
+    note,
     subtotal: t.subtotal,
     discount: t.discount,
     discountValue: draft.discountValue,

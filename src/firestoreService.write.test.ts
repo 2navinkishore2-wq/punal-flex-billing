@@ -205,6 +205,61 @@ describe('raceLocalWrite (FirestoreDataService.add)', () => {
   });
 });
 
+function findUndefined(value: unknown, path = 'root'): string[] {
+  if (value === undefined) return [path];
+  if (Array.isArray(value)) return value.flatMap((v, i) => findUndefined(v, `${path}[${i}]`));
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => findUndefined(v, `${path}.${k}`));
+  }
+  return [];
+}
+
+describe('write sanitisation — "Unsupported field value: undefined" save bug', () => {
+  function driveLocalWrite() {
+    const regs = (mocks.onSnapshot as unknown as { _regs: Array<{ cb: (s: unknown) => void }> })._regs;
+    regs[0].cb(localWriteSnapshot);
+  }
+
+  it('strips undefined optional fields from nested invoice items before setDoc', async () => {
+    const svc = makeService();
+    const promise = svc.add('invoices', {
+      number: 'PF-0001',
+      note: '',
+      items: [
+        { key: 'k1', product: 'FLEX', label: 'Flex', qty: 1, rate: 7.5, amount: 750, designName: undefined, width: undefined, note: undefined },
+        { key: 'k2', product: 'CUSTOM', label: 'Banner', qty: 2, rate: 100, amount: 200, designName: 'Deepavali', frameSize: undefined }
+      ],
+      customer: { name: 'Ramesh', phone: '', address: undefined }
+    });
+    driveLocalWrite();
+    await expect(promise).resolves.toBeTypeOf('string');
+
+    const [, data] = mocks.setDoc.mock.calls[0] as [unknown, Record<string, unknown>];
+    // Nothing Firestore would reject remains anywhere in the document.
+    expect(findUndefined(data)).toEqual([]);
+    // Valid values are untouched.
+    const items = data.items as Array<Record<string, unknown>>;
+    expect(items[1].designName).toBe('Deepavali');
+    expect('designName' in items[0]).toBe(false);
+    expect('address' in (data.customer as Record<string, unknown>)).toBe(false);
+    expect(data.note).toBe('');
+  });
+
+  it('sanitises set() payloads too (invoice edits) and still stamps updatedAt', async () => {
+    const svc = makeService();
+    const promise = svc.set('invoices', 'inv-1', {
+      note: undefined,
+      items: [{ key: 'k', designName: undefined, frameSize: undefined }]
+    });
+    driveLocalWrite();
+    await promise;
+
+    const [, data] = mocks.setDoc.mock.calls[0] as [unknown, Record<string, unknown>];
+    expect(findUndefined(data)).toEqual([]);
+    expect(data.updatedAt).toEqual({ __serverTimestamp: true });
+  });
+});
+
 describe('clearLocalData — "Clear Data (All)" deletes the account\'s cloud data + cache', () => {
   it('deletes EVERY account-owned document (all collections) from Firestore, account-scoped, batched', async () => {
     // customers has 2 docs; every other collection is empty.

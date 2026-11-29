@@ -31,16 +31,17 @@ export function Button({
 }
 
 /* ---------------- Card ---------------- */
+/** Title bar + padded body, matching the Siragu Flex card layout. */
 export function Card({ title, right, children, className = '' }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={`card ${className}`}>
       {(title || right) && (
-        <div className="card-title">
-          <span>{title}</span>
-          {right && <span>{right}</span>}
+        <div className="card-head">
+          <div className="card-title">{title}</div>
+          {right && <div>{right}</div>}
         </div>
       )}
-      {children}
+      <div className="card-body">{children}</div>
     </div>
   );
 }
@@ -176,24 +177,26 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
 }
 
 /* ---------------- StatCard ---------------- */
-export function StatCard({ label, value, icon, tone = 'blue' }: { label: string; value: string; icon: ReactNode; tone?: 'blue' | 'green' | 'amber' | 'navy' | 'red' }) {
-  const tones: Record<string, { bg: string; color: string }> = {
-    blue: { bg: 'var(--blue-bg)', color: 'var(--blue)' },
-    green: { bg: 'var(--green-bg)', color: 'var(--green)' },
-    amber: { bg: 'var(--amber-bg)', color: 'var(--amber)' },
-    red: { bg: 'var(--red-bg)', color: 'var(--red)' },
-    navy: { bg: 'var(--navy-800)', color: '#fff' }
-  };
-  const t = tones[tone];
+type StatTone = 'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'blue' | 'green' | 'amber' | 'navy' | 'red';
+
+const TONE_ALIAS: Record<string, 'primary' | 'success' | 'warning' | 'danger' | 'neutral'> = {
+  blue: 'primary',
+  green: 'success',
+  amber: 'warning',
+  navy: 'neutral',
+  red: 'danger'
+};
+
+export function StatCard({ label, value, sub, icon, tone = 'neutral' }: { label: string; value: string; sub?: string; icon: ReactNode; tone?: StatTone }) {
+  const resolved = TONE_ALIAS[tone] ?? (tone as 'primary' | 'success' | 'warning' | 'danger' | 'neutral');
   return (
-    <div className="card stat-card">
-      <div className="stat-label">
-        <span className="stat-icon" style={{ background: t.bg, color: t.color }}>
-          {icon}
-        </span>
-        {label}
+    <div className={`stat stat-${resolved}`}>
+      <div className="stat-top">
+        <span className="stat-label">{label}</span>
+        <span className="stat-icon">{icon}</span>
       </div>
-      <div className="stat-value">{value}</div>
+      <span className="stat-value">{value}</span>
+      {sub && <span className="stat-sub">{sub}</span>}
     </div>
   );
 }

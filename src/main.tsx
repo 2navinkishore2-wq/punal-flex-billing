@@ -6,6 +6,8 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import './theme.css';
+// Ported Siragu Flex layout layer — must load after the theme tokens.
+import './layout.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { installDiagnostics } from './lib/diagnostics';

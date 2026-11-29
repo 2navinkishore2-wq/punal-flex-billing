@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Plus, Trash2, Pencil, Save, Search, UserPlus, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, Pencil, Save, Search, UserPlus, RotateCcw, AlertCircle } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import type { Customer, InvoiceItem, ProductKey } from '../lib/types';
 import { PRODUCTS, PAYMENT_METHODS } from '../lib/constants';
@@ -22,7 +22,7 @@ import { formatDate, formatINR, todayISO } from '../lib/format';
 import { round2, sum } from '../lib/money';
 import { createInvoice, updateInvoice } from '../services/invoices';
 import { createCustomer, searchCustomers } from '../services/customers';
-import { Button, Card, EmptyState, Field, Modal, Row, SearchInput, useToast } from '../components/ui';
+import { Button, Field, Modal, SearchInput, useToast } from '../components/ui';
 import { sizeLabel } from '../components/InvoiceDocument';
 import { registerUnsavedCheck } from '../lib/backRegistry';
 
@@ -38,6 +38,15 @@ function frameSizeArea(size: string): number {
   return (Number.isFinite(w) ? w : 0) * (Number.isFinite(h) ? h : 0);
 }
 
+/**
+ * Stable document id for ONE bill draft. If a save is interrupted, pressing
+ * Save again finishes that same bill instead of creating a duplicate invoice.
+ */
+function newAttemptId(): string {
+  const c = typeof crypto !== 'undefined' ? crypto : undefined;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  return `inv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 interface ItemForm {
   product: ProductKey;
@@ -64,9 +73,10 @@ const emptyForm = (product: ProductKey): ItemForm => ({
   name: '',
   unit: 'Nos.',
   frameSize: '',
-    frameThickness: 'beading',
-  designName: '',
+  frameThickness: 'beading',
+  designName: ''
 });
+
 export function BillingPage() {
   const app = useApp();
   const { invoiceId } = useParams();
@@ -100,6 +110,9 @@ export function BillingPage() {
   const [newCust, setNewCust] = useState({ name: '', phone: '', address: '', email: '' });
 
   const [saving, setSaving] = useState(false);
+  // Id + draft fingerprint of the save in progress, so a retry targets the same
+  // invoice document (never a second one).
+  const attemptRef = useRef<{ id: string; signature: string } | null>(null);
 
   // ---- unsaved-bill tracking (Android back must never lose a draft) -------
   // Compare the whole draft against the state it was opened with; staying on
@@ -338,7 +351,7 @@ export function BillingPage() {
       unit: item.unit || 'Nos.',
       frameSize: item.frameSize || (item.product === 'FRAME' ? frameSizes[0] || '' : ''),
       frameThickness: (item.frameThickness || 'beading') as FrameThicknessKey,
-      designName: item.designName ?? '',
+      designName: item.designName ?? ''
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -374,6 +387,7 @@ export function BillingPage() {
   const save = async () => {
     if (!customerId) return toast('Select a customer first.', 'warn');
     if (items.length === 0) return toast('Add at least one item.', 'warn');
+    if (saving) return;
     setSaving(true);
     try {
       const draft = {
@@ -385,7 +399,8 @@ export function BillingPage() {
         paid: paidNum,
         date: billDate || todayISO(),
         payments: paymentRows.map((p) => ({ amount: p.amount, date: p.date, method: p.method, note: '' })),
-        note: note.trim() || undefined
+        // '' — never undefined: Firestore rejects undefined fields.
+        note: note.trim()
       };
       let id: string;
       if (editingInvoice) {
@@ -393,8 +408,17 @@ export function BillingPage() {
         id = editingInvoice.id;
         toast(`Invoice ${editingInvoice.number} updated`, 'success');
       } else {
-        const inv = await createInvoice(app.service, draft);
+        const signature = JSON.stringify(draft);
+        const previous = attemptRef.current;
+        const attempt = previous ?? { id: newAttemptId(), signature };
+        attemptRef.current = { id: attempt.id, signature };
+        const inv = await createInvoice(app.service, draft, {
+          id: attempt.id,
+          // Identical draft after a failure: finish the interrupted save.
+          resume: previous !== null && previous.signature === signature
+        });
         id = inv.id;
+        attemptRef.current = null;
         toast(`Invoice ${inv.number} saved`, 'success');
       }
       navigate(`/invoices/${id}${editingInvoice ? '' : '?new=1'}`);
@@ -405,332 +429,393 @@ export function BillingPage() {
     }
   };
 
-  const customerLabel = customerId ? `${customerSnap.name}${customerSnap.phone ? ` · ${customerSnap.phone}` : ''}` : 'Select customer…';
+  const customerLabel = customerId
+    ? `${customerSnap.name}${customerSnap.phone ? ` · ${customerSnap.phone}` : ''}`
+    : 'Select customer';
+  const customerHint = customerId ? customerSnap.address || 'Saved customer' : 'Choose a saved customer or add one';
 
   return (
-    <div className="page">
-      <h1 className="page-title">{editingInvoice ? `Edit ${editingInvoice.number}` : 'New Bill'}</h1>
-      <p className="page-sub">Select customer → add items → payment → save</p>
-
-      <div className="grid grid-main-side">
-        <div>
-          {/* customer + bill date */}
-          <Card title="1 · Customer">
-            <Row>
-              <button className="btn btn-ghost" style={{ flex: 1, justifyContent: 'space-between', padding: '12px 14px' }} onClick={() => setShowCustomerModal(true)}>
-                <span>{customerLabel}</span>
-                <Search size={17} color="var(--text-3)" />
-              </button>
-              <Button variant="ghost" onClick={() => setShowCustomerModal(true)}>
-                <UserPlus size={17} /> New
-              </Button>
-            </Row>
-            <div style={{ marginTop: 12, maxWidth: 240 }}>
-              <Field label="Bill Date">
-                <input
-                  className="input"
-                  type="date"
-                  value={billDate}
-                  onChange={(e) => setBillDate(e.target.value)}
-                  data-testid="bill-date-input"
-                />
-              </Field>
-            </div>
-          </Card>
-
-          {/* item builder */}
-          <Card title="2 · Add Item">
-            <div className="chips" style={{ marginBottom: 14 }}>
-              {PRODUCTS.map((p) => (
-                <button key={p.key} className={`chip${form.product === p.key ? ' active' : ''}`} onClick={() => switchProduct(p.key)}>
-                  {p.name}
-                </button>
-              ))}
-            </div>
-
-            {form.product === 'CUSTOM' ? (
-              <div>
-                <Field label="Item name">
-                  <input className="input" placeholder="e.g. Banner Installation, Special Printing…" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                </Field>
-                <div className="input-row">
-                  <Field label="Rate (₹)">
-                    <input className="input" type="number" inputMode="decimal" placeholder="0" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
-                  </Field>
-                  <Field label="Quantity">
-                    <input className="input" type="number" inputMode="numeric" placeholder="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
-                  </Field>
-                  <Field label="Unit">
-                    <input className="input" placeholder="Nos." value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
-                  </Field>
-                </div>
-              </div>
-            ) : form.product === 'FRAME' ? (
-              <div>
-                <div className="input-row">
-                  <Field label="Photo size">
-                    <select className="select" value={form.frameSize} onChange={(e) => pickFrameSize(e.target.value)} data-testid="frame-size-select">
-                      {frameSizes.length === 0 && <option value="">No sizes — add in Rates</option>}
-                      {frameSizes.map((s) => (
-                        <option key={s} value={s}>{displayFrameSize(s)} in</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Thickness">
-                    <select className="select" value={form.frameThickness} onChange={(e) => setForm({ ...form, frameThickness: e.target.value as FrameThicknessKey })} data-testid="frame-thickness-select">
-                      {frameThicknessOptions.map((o) => (
-                        <option key={o.key} value={o.key}>{o.label}{frameRow ? ` — ${formatINR(frameRow[o.key]!)}` : ''}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Qty">
-                    <input className="input" type="number" inputMode="numeric" placeholder="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
-                  </Field>
-                </div>
-                <div className="input-row">
-                  <div className="field" style={{ flex: 2 }}>
-                    <label>&nbsp;</label>
-                    <div className="calc-preview" data-testid="calc-preview">
-                      {frameSizes.length === 0 ? (
-                        <span style={{ color: 'var(--red)' }}>No frame sizes — add them in Rates → Frame Rate Table</span>
-                      ) : framePrice != null ? (
-                        <span>
-                          {displayFrameSize(form.frameSize)} in · {frameThicknessLabel(form.frameThickness)} ={' '}
-                          <b style={{ color: 'var(--brand-600)' }}>{formatINR(framePrice)}</b>/frame
-                          {(parseFloat(form.qty) || 1) > 1 ? ` × ${form.qty} = ${formatINR(liveAmount)}` : ''}
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--text-3)' }}>Select a size and thickness</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <div className="input-row">
-                  <Field label="Width (ft)">
-                    <input className="input" type="number" inputMode="decimal" placeholder="0" value={form.width} onChange={(e) => setForm({ ...form, width: e.target.value })} />
-                  </Field>
-                  <Field label="Height (ft)">
-                    <input className="input" type="number" inputMode="decimal" placeholder="0" value={form.height} onChange={(e) => setForm({ ...form, height: e.target.value })} />
-                  </Field>
-                  <Field label="Qty">
-                    <input className="input" type="number" inputMode="numeric" placeholder="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
-                  </Field>
-                </div>
-                <div className="input-row">
-                  <Field label="Rate (₹/sq.ft)">
-                    <input className="input" type="number" inputMode="decimal" value={form.rate === '' ? defaultRate : form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
-                  </Field>
-                  <div className="field" style={{ flex: 2 }}>
-                    <label>&nbsp;</label>
-                    <div className="calc-preview" data-testid="calc-preview">
-                      {area !== null ? (
-                        <span>
-                          {area} sq.ft × {formatINR(rateValue)} = <b style={{ color: 'var(--brand-600)' }}>{formatINR(calcDimensionAmount(area, 1, rateValue, parseFloat(form.qty) || 1))}</b>
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--text-3)' }}>Area will appear here</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <Field label="Flex / Party / Design Name (optional)">
-              <input
-                className="input"
-                placeholder="e.g. Sharma Wedding Flex"
-                value={form.designName}
-                onChange={(e) => setForm({ ...form, designName: e.target.value })}
-                maxLength={80}
-                data-testid="design-name-input"
-              />
-              <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>
-                Printed on the invoice for this item only. It never changes the rate or amount.
-              </div>
-            </Field>
-
-            {formError && <div className="form-error" style={{ marginBottom: 10 }}>{formError}</div>}
-
-            <Row>
-              <Button onClick={addItem} disabled={form.product === 'FRAME' && framePrice == null}>
-                {editingKey ? <RotateCcw size={17} /> : <Plus size={17} />}
-                {editingKey ? 'Update Item' : 'Add Item'}
-                {form.product !== 'CUSTOM' && liveAmount > 0 && !editingKey && (
-                  <span style={{ opacity: 0.85 }}>· {formatINR(liveAmount)}</span>
-                )}
-              </Button>
-              {editingKey && (
-                <Button variant="ghost" onClick={() => { setEditingKey(null); setForm(emptyForm(form.product)); setFormError(''); }}>
-                  Cancel edit
-                </Button>
-              )}
-            </Row>
-          </Card>
-
-          {/* items list */}
-          <Card title={`3 · Items (${items.length})`}>
-            {items.length === 0 ? (
-              <EmptyState icon={<Plus size={24} />} title="No items yet" text="Add flex, vinyl, frame or custom items above." />
-            ) : (
-              <div className="table-wrap">
-                <table className="tbl stack-cards">
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Size</th>
-                      <th className="num">Qty</th>
-                      <th className="num">Rate</th>
-                      <th className="num">Amount</th>
-                      <th className="actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((it) => (
-                      <tr key={it.key}>
-                        <td data-label="Item">
-                          <div style={{ fontWeight: 700 }}>{it.label}</div>
-                          {it.designName && it.designName.trim() ? <div style={{ color: 'var(--brand-600)', fontSize: 12.5, fontWeight: 600 }}>{it.designName.trim()}</div> : null}
-                          {it.note && it.product !== 'CUSTOM' ? <div style={{ color: 'var(--text-3)', fontSize: 12.5 }}>{it.note}</div> : null}
-                        </td>
-                        <td data-label="Size">{sizeLabel(it)}</td>
-                        <td className="num" data-label="Qty">{it.qty}</td>
-                        <td className="num" data-label="Rate">{formatINR(it.rate)}</td>
-                        <td className="num" data-label="Amount" style={{ fontWeight: 700 }}>{formatINR(it.amount)}</td>
-                        <td className="actions">
-                          <button className="icon-btn" style={{ marginRight: 6 }} onClick={() => editItem(it)} title="Edit"><Pencil size={15} /></button>
-                          <button className="icon-btn danger" onClick={() => deleteItem(it.key)} title="Delete"><Trash2 size={15} /></button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-
-          {/* discount & payment (desktop: below items; totals panel shows right side) */}
-          <Card title="4 · Discount & Payment">
-            <div className="grid grid-2">
-              <Field label="Discount">
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <select className="select" style={{ width: 110, flex: 'none' }} value={discountType} onChange={(e) => setDiscountType(e.target.value as 'amount' | 'percent')}>
-                    <option value="amount">₹ Amount</option>
-                    <option value="percent">% Percent</option>
-                  </select>
-                  <input className="input" type="number" inputMode="decimal" placeholder="0" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} data-testid="discount-input" />
-                </div>
-              </Field>
-                          <Field label="Note on invoice (optional)">
-                <input className="input" placeholder="e.g. Delivery on Friday" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
-              </Field>
-            </div>
-
-            {/* cash payment — separate from the Bill Date; each payment keeps its own date */}
-            <div style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-              <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 14 }}>Cash Payment</div>
-              {paymentRows.length === 0 ? (
-                <div style={{ color: 'var(--text-3)', fontSize: 13, marginBottom: 10 }}>
-                  No payment received yet — add cash/UPI received now, or record it later from the invoice.
-                </div>
-              ) : (
-                <div className="table-wrap" style={{ marginBottom: 10 }}>
-                  <table className="tbl">
-                    <thead>
-                      <tr>
-                        <th>Payment Date</th>
-                        <th>Method</th>
-                        <th className="num">Amount</th>
-                        <th className="actions">Remove</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paymentRows.map((p) => (
-                        <tr key={p.key}>
-                          <td data-label="Payment Date">{formatDate(p.date)}</td>
-                          <td data-label="Method">{p.method}</td>
-                          <td className="num" data-label="Amount" style={{ fontWeight: 700 }}>{formatINR(p.amount)}</td>
-                          <td className="actions">
-                            <button className="icon-btn danger" onClick={() => removePayment(p.key)} title="Remove payment">
-                              <Trash2 size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <div className="input-row">
-                <Field label="Amount (₹)">
-                  <input
-                    className="input"
-                    type="number"
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={payForm.amount}
-                    onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
-                    data-testid="payment-amount-input"
-                  />
-                </Field>
-                <Field label="Payment Date">
-                  <input
-                    className="input"
-                    type="date"
-                    value={payForm.date}
-                    onChange={(e) => setPayForm({ ...payForm, date: e.target.value })}
-                    data-testid="payment-date-input"
-                  />
-                </Field>
-                <Field label="Method">
-                  <select className="select" value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })} data-testid="payment-method-select">
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-              {payError && <div className="form-error" style={{ marginBottom: 8 }}>{payError}</div>}
-              <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 8 }}>
-                The full amount is recorded — anything above this bill's total becomes the customer's advance credit.
-              </div>
-              <Button variant="ghost" size="sm" onClick={addPayment}>
-                <Plus size={15} /> Add Payment
-              </Button>
-            </div>
-          </Card>
+    <div className="page bill-page">
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">Workspace</div>
+          <h1 className="page-title">{editingInvoice ? `Edit ${editingInvoice.number}` : 'New Bill'}</h1>
+          <p className="page-sub">Customer → items → payment → save</p>
         </div>
-
-        {/* totals sidebar (desktop) */}
-        <div className="desktop-only" style={{ position: 'sticky', top: 22 }}>
-          <Card title="Bill Summary">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14.5 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-2)' }}>Subtotal</span><b>{formatINR(totals.subtotal)}</b></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-2)' }}>Discount</span><b>− {formatINR(totals.discount)}</b></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 18, fontWeight: 800, borderTop: '2px solid var(--navy-900)', paddingTop: 10 }}>
-                <span>Total</span><span>{formatINR(totals.total)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-2)' }}>Paid</span><b>{formatINR(paidNum)}</b></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: balance > 0 ? 'var(--red)' : 'var(--green)', fontWeight: 800, fontSize: 16 }}>
-                <span>Balance</span><span>{formatINR(balance)}</span>
-              </div>
-              <span className={`badge badge-${status}`} style={{ alignSelf: 'flex-start' }}>Status: {status.toUpperCase()}</span>
-            </div>
-            <Button block size="lg" style={{ marginTop: 16 }} disabled={!canSave} onClick={() => void save()}>
-              <Save size={18} />
-              {saving ? 'Saving…' : editingInvoice ? 'Update Invoice' : 'Save Invoice'}
-            </Button>
-          </Card>
+        <div className="page-head-actions">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/invoices')}>
+            Bill history
+          </Button>
         </div>
       </div>
 
+      <div className="bill-layout">
+        <div className="bill-main">
+          {/* customer + bill date */}
+          <section className="form-section">
+            <div className="section-head">
+              <h2>Customer</h2>
+              <p>Who is this bill for? Only the name is required.</p>
+            </div>
+            <div className="section-body">
+              <button type="button" className="customer-pick" onClick={() => setShowCustomerModal(true)}>
+                <span className="customer-pick-avatar">{(customerSnap.name || '?').slice(0, 1).toUpperCase()}</span>
+                <span className="customer-pick-text">
+                  <strong>{customerLabel}</strong>
+                  <span>{customerHint}</span>
+                </span>
+                <span className="customer-pick-action">
+                  <Search size={14} /> Change
+                </span>
+              </button>
+              <div className="form-grid compact">
+                <Field label="Bill Date">
+                  <input
+                    className="input"
+                    type="date"
+                    value={billDate}
+                    onChange={(e) => setBillDate(e.target.value)}
+                    data-testid="bill-date-input"
+                  />
+                </Field>
+                <div className="field">
+                  <label>&nbsp;</label>
+                  <Button variant="ghost" onClick={() => setShowCustomerModal(true)}>
+                    <UserPlus size={16} /> New customer
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* item builder */}
+          <section className="form-section">
+            <div className="section-head">
+              <h2>Add item</h2>
+              <p>Rates come from Rates — you can override the rate for this bill only.</p>
+            </div>
+            <div className="section-body">
+              <div className="product-tabs">
+                {PRODUCTS.map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    className={`product-tab${form.product === p.key ? ' active' : ''}`}
+                    aria-label={p.name}
+                    aria-pressed={form.product === p.key}
+                    onClick={() => switchProduct(p.key)}
+                  >
+                    {p.name}
+                    <small>{p.dimensionBased ? 'sq.ft' : p.unit}</small>
+                  </button>
+                ))}
+              </div>
+
+              {form.product === 'CUSTOM' ? (
+                <>
+                  <Field label="Item name">
+                    <input className="input" placeholder="e.g. Banner Installation, Special Printing…" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                  </Field>
+                  <div className="form-grid">
+                    <Field label="Rate (₹)">
+                      <input className="input" type="number" inputMode="decimal" placeholder="0" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
+                    </Field>
+                    <Field label="Quantity">
+                      <input className="input" type="number" inputMode="numeric" placeholder="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
+                    </Field>
+                    <Field label="Unit">
+                      <input className="input" placeholder="Nos." value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
+                    </Field>
+                  </div>
+                </>
+              ) : form.product === 'FRAME' ? (
+                <>
+                  <div className="form-grid">
+                    <Field label="Photo size">
+                      <select className="select" value={form.frameSize} onChange={(e) => pickFrameSize(e.target.value)} data-testid="frame-size-select">
+                        {frameSizes.length === 0 && <option value="">No sizes — add in Rates</option>}
+                        {frameSizes.map((s) => (
+                          <option key={s} value={s}>{displayFrameSize(s)} in</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Thickness">
+                      <select className="select" value={form.frameThickness} onChange={(e) => setForm({ ...form, frameThickness: e.target.value as FrameThicknessKey })} data-testid="frame-thickness-select">
+                        {frameThicknessOptions.map((o) => (
+                          <option key={o.key} value={o.key}>{o.label}{frameRow ? ` — ${formatINR(frameRow[o.key]!)}` : ''}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Qty">
+                      <input className="input" type="number" inputMode="numeric" placeholder="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
+                    </Field>
+                  </div>
+                  <div className="calc-note" data-testid="calc-preview">
+                    {frameSizes.length === 0 ? (
+                      <span style={{ color: 'var(--red)' }}>No frame sizes — add them in Rates → Frame Rate Table</span>
+                    ) : framePrice != null ? (
+                      <>
+                        <strong>
+                          {displayFrameSize(form.frameSize)} in · {frameThicknessLabel(form.frameThickness)} = {formatINR(framePrice)}/frame
+                        </strong>
+                        <span>
+                          {(parseFloat(form.qty) || 1) > 1
+                            ? `${form.qty} × ${formatINR(framePrice)} = ${formatINR(liveAmount)}`
+                            : 'Rate taken from the saved frame price list'}
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{ color: 'var(--text-2)' }}>Select a size and thickness</span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="form-grid">
+                    <Field label="Width (ft)">
+                      <input className="input" type="number" inputMode="decimal" placeholder="0" value={form.width} onChange={(e) => setForm({ ...form, width: e.target.value })} />
+                    </Field>
+                    <Field label="Height (ft)">
+                      <input className="input" type="number" inputMode="decimal" placeholder="0" value={form.height} onChange={(e) => setForm({ ...form, height: e.target.value })} />
+                    </Field>
+                    <Field label="Qty">
+                      <input className="input" type="number" inputMode="numeric" placeholder="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
+                    </Field>
+                  </div>
+                  <div className="form-grid">
+                    <Field label="Rate (₹/sq.ft)">
+                      <input className="input" type="number" inputMode="decimal" value={form.rate === '' ? defaultRate : form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
+                    </Field>
+                    <div className="span-2">
+                      <div className="calc-note" data-testid="calc-preview">
+                        {area !== null ? (
+                          <>
+                            <strong>
+                              {area} sq.ft × {formatINR(rateValue)} = {formatINR(calcDimensionAmount(area, 1, rateValue, parseFloat(form.qty) || 1))}
+                            </strong>
+                            <span>Area is width × height; qty multiplies the item amount.</span>
+                          </>
+                        ) : (
+                          <span style={{ color: 'var(--text-2)' }}>Area will appear here</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <Field label="Flex / Party / Design Name (optional)">
+                <input
+                  className="input"
+                  placeholder="e.g. Sharma Wedding Flex"
+                  value={form.designName}
+                  onChange={(e) => setForm({ ...form, designName: e.target.value })}
+                  maxLength={80}
+                  data-testid="design-name-input"
+                />
+                <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 4 }}>
+                  Printed on the invoice for this item only. It never changes the rate or amount.
+                </div>
+              </Field>
+
+              {formError && (
+                <div className="inline-error">
+                  <AlertCircle size={14} /> {formError}
+                </div>
+              )}
+
+              <div className="section-actions">
+                <Button onClick={addItem} disabled={form.product === 'FRAME' && framePrice == null}>
+                  {editingKey ? <RotateCcw size={16} /> : <Plus size={16} />}
+                  {editingKey ? 'Update Item' : 'Add Item'}
+                  {form.product !== 'CUSTOM' && liveAmount > 0 && !editingKey && (
+                    <span style={{ opacity: 0.85 }}>· {formatINR(liveAmount)}</span>
+                  )}
+                </Button>
+                {editingKey && (
+                  <Button variant="ghost" onClick={() => { setEditingKey(null); setForm(emptyForm(form.product)); setFormError(''); }}>
+                    Cancel edit
+                  </Button>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* items list */}
+          <section className="form-section">
+            <div className="section-head">
+              <h2>Items on this bill ({items.length})</h2>
+              <p>Tap the pencil to change an item — the bill total updates instantly.</p>
+            </div>
+            <div className="section-body">
+              {items.length === 0 ? (
+                <div className="item-empty">No items yet — add flex, vinyl, frame or a custom item above.</div>
+              ) : (
+                <div className="item-list">
+                  {items.map((it, index) => (
+                    <div className="item-line" key={it.key}>
+                      <span className="item-line-index">{index + 1}</span>
+                      <div className="item-line-main">
+                        <strong>{it.label}</strong>
+                        <span>
+                          {sizeLabel(it)} · {it.qty} × {formatINR(it.rate)}
+                          {it.note && it.product !== 'CUSTOM' ? ` · ${it.note}` : ''}
+                        </span>
+                        {it.designName && it.designName.trim() ? (
+                          <span className="item-line-design">{it.designName.trim()}</span>
+                        ) : null}
+                      </div>
+                      <span className="item-line-amount">{formatINR(it.amount)}</span>
+                      <button className="icon-btn" onClick={() => editItem(it)} title="Edit item" aria-label="Edit item">
+                        <Pencil size={15} />
+                      </button>
+                      <button className="icon-btn danger" onClick={() => deleteItem(it.key)} title="Delete item" aria-label="Delete item">
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* discount & payment */}
+          <section className="form-section">
+            <div className="section-head">
+              <h2>Discount &amp; payment</h2>
+              <p>Payments are optional — record them now or later from the bill.</p>
+            </div>
+            <div className="section-body">
+              <div className="form-grid">
+                <Field label="Discount">
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <select className="select" style={{ width: 108, flex: 'none' }} value={discountType} onChange={(e) => setDiscountType(e.target.value as 'amount' | 'percent')}>
+                      <option value="amount">₹ Amount</option>
+                      <option value="percent">% Percent</option>
+                    </select>
+                    <input className="input" type="number" inputMode="decimal" placeholder="0" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} data-testid="discount-input" />
+                  </div>
+                </Field>
+                <div className="span-2">
+                  <Field label="Note on invoice (optional)">
+                    <input className="input" placeholder="e.g. Delivery on Friday" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
+                  </Field>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>Cash / UPI received</div>
+                {paymentRows.length === 0 ? (
+                  <div className="item-empty" style={{ marginBottom: 10 }}>
+                    No payment received yet — add it now, or record it later from the saved bill.
+                  </div>
+                ) : (
+                  <div className="item-list" style={{ marginBottom: 10 }}>
+                    {paymentRows.map((p) => (
+                      <div className="item-line" key={p.key}>
+                        <div className="item-line-main">
+                          <strong>{formatINR(p.amount)}</strong>
+                          <span>
+                            {formatDate(p.date)} · {p.method}
+                          </span>
+                        </div>
+                        <button className="icon-btn danger" onClick={() => removePayment(p.key)} title="Remove payment" aria-label="Remove payment">
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="form-grid">
+                  <Field label="Amount (₹)">
+                    <input
+                      className="input"
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={payForm.amount}
+                      onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                      data-testid="payment-amount-input"
+                    />
+                  </Field>
+                  <Field label="Payment Date">
+                    <input
+                      className="input"
+                      type="date"
+                      value={payForm.date}
+                      onChange={(e) => setPayForm({ ...payForm, date: e.target.value })}
+                      data-testid="payment-date-input"
+                    />
+                  </Field>
+                  <Field label="Method">
+                    <select className="select" value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })} data-testid="payment-method-select">
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                {payError && (
+                  <div className="inline-error" style={{ marginBottom: 8 }}>
+                    <AlertCircle size={14} /> {payError}
+                  </div>
+                )}
+                <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginBottom: 8 }}>
+                  The full amount is recorded — anything above this bill's total becomes the customer's advance credit.
+                </div>
+                <Button variant="ghost" size="sm" onClick={addPayment}>
+                  <Plus size={15} /> Add payment
+                </Button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* totals sidebar (desktop) */}
+        <aside className="bill-side desktop-only">
+          <div className="card totals-panel">
+            <h3>Bill summary</h3>
+            <div className="totals-row">
+              <span>Subtotal</span>
+              <b>{formatINR(totals.subtotal)}</b>
+            </div>
+            <div className="totals-row">
+              <span>Discount</span>
+              <b>− {formatINR(totals.discount)}</b>
+            </div>
+            <div className="totals-row grand">
+              <span>Total</span>
+              <b>{formatINR(totals.total)}</b>
+            </div>
+            <div className="totals-row">
+              <span>Paid</span>
+              <b style={{ color: 'var(--green)' }}>{formatINR(paidNum)}</b>
+            </div>
+            <div className={`totals-row balance${balance === 0 ? ' is-clear' : ''}`}>
+              <span>Balance</span>
+              <b>{formatINR(balance)}</b>
+            </div>
+            <div className="status-row-wrap">
+              <span className="stat-label" style={{ fontSize: 10.5 }}>Status</span>
+              <span className={`pay-status pay-${status}`}>{status === 'paid' ? 'Paid' : status === 'partial' ? 'Partial' : 'Credit'}</span>
+            </div>
+            <div className="bill-action-grid">
+              <Button block size="lg" disabled={!canSave} onClick={() => void save()}>
+                <Save size={17} />
+                {saving ? 'Saving…' : editingInvoice ? 'Update Invoice' : 'Save Invoice'}
+              </Button>
+            </div>
+            <p style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>
+              Saved bills keep their rates and can be printed, exported or paid later.
+            </p>
+          </div>
+        </aside>
+      </div>
+
       {/* mobile sticky save bar */}
-      <div className="mobile-only" style={{ position: 'fixed', left: 0, right: 0, bottom: 62, zIndex: 35, padding: '8px 12px', background: 'var(--card)', borderTop: '1px solid var(--border)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="bill-save-bar">
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 11.5, color: 'var(--text-3)', fontWeight: 600 }}>Total</div>
+          <div style={{ fontSize: 11, color: 'var(--text-3)', fontWeight: 600 }}>Total</div>
           <div style={{ fontWeight: 800, fontSize: 17 }}>{formatINR(totals.total)}</div>
         </div>
         <Button block size="lg" disabled={!canSave} onClick={() => void save()} style={{ flex: 1 }}>
@@ -749,16 +834,19 @@ export function BillingPage() {
             </div>
           ) : (
             customers.map((c) => (
-              <button key={c.id} onClick={() => selectCustomer(c)} className="btn btn-ghost" style={{ width: '100%', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontWeight: 600 }}>{c.name}</span>
-                <span style={{ color: 'var(--text-3)', fontSize: 13 }}>{c.phone}</span>
+              <button key={c.id} onClick={() => selectCustomer(c)} className="customer-option" style={{ marginBottom: 6 }}>
+                <span className="customer-pick-avatar">{c.name.slice(0, 1).toUpperCase()}</span>
+                <span>
+                  <strong>{c.name}</strong>
+                  <small>{c.phone || 'No phone'}</small>
+                </span>
               </button>
             ))
           )}
         </div>
         <div style={{ borderTop: '1px solid var(--border)', marginTop: 12, paddingTop: 12 }}>
           <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 14 }}>Quick add customer</div>
-          <div className="input-row" style={{ marginBottom: 10 }}>
+          <div className="form-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', marginBottom: 10 }}>
             <Field label="Name *"><input className="input" value={newCust.name} onChange={(e) => setNewCust({ ...newCust, name: e.target.value })} placeholder="e.g. Ramesh" /></Field>
             <Field label="Phone (optional)"><input className="input" inputMode="tel" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} placeholder="e.g. 98765 43210" /></Field>
           </div>

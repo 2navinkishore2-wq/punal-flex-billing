@@ -27,10 +27,16 @@ export function LedgerPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Ledger</h1>
-      <p className="page-sub">
-        Customer accounts · Outstanding total: <b style={{ color: totalOutstanding > 0 ? 'var(--red)' : 'var(--green)' }}>{formatINR(totalOutstanding)}</b>
-      </p>
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">Management</div>
+          <h1 className="page-title">Ledger</h1>
+          <p className="page-sub">
+            Customer accounts · Outstanding total:{' '}
+            <b style={{ color: totalOutstanding > 0 ? 'var(--red)' : 'var(--green)' }}>{formatINR(totalOutstanding)}</b>
+          </p>
+        </div>
+      </div>
 
       <Card>
         <div style={{ marginBottom: 14 }}>

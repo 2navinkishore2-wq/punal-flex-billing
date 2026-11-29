@@ -78,14 +78,19 @@ export function CustomersPage() {
 
   return (
     <div className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-        <div>
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">Workspace</div>
           <h1 className="page-title">Customers</h1>
-          <p className="page-sub">{customers.length} customer{customers.length === 1 ? '' : 's'}</p>
+          <p className="page-sub">
+            {customers.length} customer{customers.length === 1 ? '' : 's'} · saved customers, outstanding and ledger
+          </p>
         </div>
-        <Button onClick={openAdd}>
-          <Plus size={17} /> Add Customer
-        </Button>
+        <div className="page-head-actions">
+          <Button onClick={openAdd}>
+            <Plus size={17} /> Add Customer
+          </Button>
+        </div>
       </div>
 
       <Card>

@@ -8,6 +8,63 @@ Platforms: Windows (EXE installer), Android (APK), Web/PWA
 - Android versionCode 3 / versionName 1.4.0
 - GitHub: https://github.com/2navinkishore2-wq/punal-flex-billing
 
+## v1.4.0 correction build — Save Invoice fix + Siragu Flex UI migration
+
+This build replaces the first v1.4.0 assets. Two blocking problems from the
+first build are fixed.
+
+### 1. Save Invoice failed with "Unsupported field value: undefined"
+
+Root cause: the bill form left unused optional fields as `undefined`
+(`items[].designName`, `note`, `width`, `frameSize`…) and the Firestore SDK
+rejects a document containing `undefined` **anywhere**, including nested inside
+the items array, so the entire save was refused.
+
+- New `src/lib/sanitize.ts` deep-cleans every write at the one boundary both
+  backends share (`set`/`add` in `firestoreService.ts` and `localService.ts`):
+  `undefined`, `NaN`, `Infinity`, functions and symbols are dropped; strings
+  (including `''`), `0`, negatives, `null`, `Date` and Firestore
+  `Timestamp`/`FieldValue` instances pass through untouched.
+- `cleanItems()` in `services/invoices.ts` writes only fields that have a
+  value, so items are clean at the source too.
+- Clearing an optional field on an existing invoice now actually clears it
+  (`note` → `''`, item fields omitted) instead of writing `undefined`.
+- Retries can no longer duplicate a bill: the bill screen keeps one document id
+  per draft, and an interrupted save is resumed (`ensureInvoiceLedger` only
+  creates the ledger row / payment document that is still missing, matched as a
+  multiset so two identical payments still write twice). An edited draft reuses
+  the same document instead of adding a second invoice.
+
+### 2. The Siragu Flex interface was not actually migrated
+
+`src/layout.css` is the ported Siragu Flex layout layer, rebuilt on Punal's own
+brand tokens (teal palette, logo, app name, default theme); all 16 themes keep
+working. Screens ported: **Dashboard** (welcome banner, 8 stat cards, 14-day
+sales-trend chart, quick actions, recent bills/customers), **Sidebar** (grouped
+Workspace / Management / System navigation, cloud-sync + mode status rows,
+profile card, version), **top bar** (page title + subtitle + sync pill),
+**New Bill** (sectioned editor: customer pick, product pills, calc note, item
+list, totals panel, sticky mobile save bar), **Invoice preview** (paper + bill
+summary/export side panel), **Bill History**, **Customers**, **Ledger**,
+**Expenses**, **Rates** and **Settings** (page heads + segmented sub-nav), with
+the mobile drawer + bottom navigation.
+
+### Verification performed on this build
+
+- `tsc --noEmit` clean; `vitest run` **202 tests / 22 files passed** (new:
+  `lib/sanitize.test.ts`, `invoices.save.test.ts` covering flex/frame/custom,
+  paid/partial/credit, with/without design name, no-note, cleared optional
+  fields and interrupted-save retries, plus Firestore write-path assertions
+  that no `undefined` reaches `setDoc`).
+- `npm run build` (tsc + Vite + PWA) passed; Windows NSIS installer and Android
+  APK rebuilt from this source.
+- Ran the app and created two real bills in an isolated demo account:
+  **PF-0001** Mani, 10×10 Flex ₹750 with design name "Deepavali Banner" (prints
+  on the invoice) and **PF-0002** 5×4 Flex ₹150 with **no** design name and no
+  note — the exact payload that used to fail. Both appear in Bill History, the
+  dashboard shows Today's Sales ₹750 → ₹900 and Outstanding ₹900, and the
+  ledger shows 2 invoices / ₹900 billed. PDF export produced no console errors.
+
 ## What's new in v1.4.0
 
 ### Expenditure management
@@ -68,19 +125,28 @@ default rates stay Flex ₹7.50 / Star ₹25 / Sunpack ₹25 / Vinyl ₹25 per s
 
 | File | Size | Purpose |
 | --- | --- | --- |
-| `Punal-Flex-Billing-v1.4.0-Setup.exe` | 118,544,502 B | Windows NSIS installer (unsigned) |
-| `Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap` | 123,026 B | Differential-update blockmap |
+| `Punal-Flex-Billing-v1.4.0-Setup.exe` | 118,549,390 B | Windows NSIS installer (unsigned) |
+| `Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap` | 122,826 B | Differential-update blockmap |
 | `latest.yml` | 367 B | Auto-update manifest (1.4.0, sha512, size) |
-| `Punal-Flex-Billing-v1.4.0-test.apk` | 9,001,672 B | Android debug/test APK |
+| `Punal-Flex-Billing-v1.4.0-test.apk` | 9,060,882 B | Android debug/test APK |
 | `SHA256SUMS.txt` | — | SHA-256 of the three artifacts |
+
+`latest.yml` sha512 matches the installer exactly:
+`T/tl55Ulrx4cgyiRnsccf7mNSR+Q3EMk/oAUc8ySeOA+I9ID6YsvdOCbv9uNZAxJkGRCoN/AajEzkz6svTh2BQ==`
 
 SHA-256:
 
 ```
-1f228bb6239c8306c794d864c06597e596f0ebc86ec4b9b86b75bce88d506237  Punal-Flex-Billing-v1.4.0-Setup.exe
-f9da77b0e367b2357cd13cf23238bda16cf344a8def13f55440c610076ee7e04  Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap
-be9aeb02772e905c2d9c1edc7dd71f033a882704f360a9dc8820c332ca344006  Punal-Flex-Billing-v1.4.0-test.apk
+7e5de1c5ecb103e8b9d636f5beb880ed1427a24b3a396f39319cda16aa983eaa  Punal-Flex-Billing-v1.4.0-Setup.exe
+133adb031d6659bbb95aa3d5e136e8bfb0ab7511dd0d26908836688aad50d8c2  Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap
+59a2343b5cc6abfdb5210c948a0ea30de6866fe7d5557fd5bbef9c51ce05dd27  Punal-Flex-Billing-v1.4.0-test.apk
+954a985ea3906f871652d5d10572c4151f040a424b1ca913848f6633c653e60b  latest.yml
 ```
+
+UI screenshots captured from this build are in `docs/screenshots/`
+(`after-dashboard.png`, `after-new-bill.png`, `after-new-bill-mobile.png`,
+`after-invoice-preview.png`, `after-bill-history.png`, `after-customers.png`,
+and `reference-siragu-dashboard.png` from the Siragu Flex source for comparison).
 
 ## Publishing the update
 

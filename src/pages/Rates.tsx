@@ -150,12 +150,17 @@ export function RatesPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Rates & Pricing</h1>
-      <p className="page-sub">Changing a rate never changes old invoices — each invoice keeps its own rates.</p>
+      <div className="page-head">
+        <div className="page-head-titles">
+          <div className="page-eyebrow">Management</div>
+          <h1 className="page-title">Rates &amp; Pricing</h1>
+          <p className="page-sub">Changing a rate never changes old invoices — each invoice keeps its own rates.</p>
+        </div>
+      </div>
 
-      <div className="chips" style={{ marginBottom: 16 }}>
-        <button className={`chip${tab === 'products' ? ' active' : ''}`} onClick={() => setTab('products')}>Product Rates</button>
-        <button className={`chip${tab === 'frame' ? ' active' : ''}`} onClick={() => setTab('frame')}>Frame Rate Table</button>
+      <div className="sub-nav">
+        <button className={`sub-nav-link${tab === 'products' ? ' active' : ''}`} onClick={() => setTab('products')}>Product Rates</button>
+        <button className={`sub-nav-link${tab === 'frame' ? ' active' : ''}`} onClick={() => setTab('frame')}>Frame Rate Table</button>
       </div>
 
       {tab === 'products' ? (

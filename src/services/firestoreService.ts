@@ -49,6 +49,7 @@ import {
   NativeGoogleSignInError
 } from '../lib/nativeGoogle';
 import { diagLog } from '../lib/diagnostics';
+import { sanitizeForStore } from '../lib/sanitize';
 
 export interface FirebaseConfig {
   apiKey: string;
@@ -366,7 +367,10 @@ export class FirestoreDataService implements DataService {
     this.pending();
     try {
       const ref = this.docRef(name, id);
-      await this.raceLocalWrite(ref, true, setDoc(ref, { ...data, updatedAt: serverTimestamp() }, { merge: true }));
+      // sanitizeForStore strips undefined/NaN so an empty optional field can
+      // never fail the save (see lib/sanitize.ts).
+      const payload = { ...sanitizeForStore(data), updatedAt: serverTimestamp() };
+      await this.raceLocalWrite(ref, true, setDoc(ref, payload, { merge: true }));
     } finally {
       this.done();
     }
@@ -379,7 +383,8 @@ export class FirestoreDataService implements DataService {
     try {
       // Generate the id client-side so the write can resolve locally offline.
       const ref = doc(this.col(name));
-      await this.raceLocalWrite(ref, true, setDoc(ref, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+      const payload = { ...sanitizeForStore(data), createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+      await this.raceLocalWrite(ref, true, setDoc(ref, payload));
       diagLog('firestore.add.done', { name, id: ref.id });
       return ref.id;
     } catch (e) {
