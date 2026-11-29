@@ -17,6 +17,7 @@ import { useApp } from '../store/AppContext';
 import { SyncPill } from './ui';
 import { getLogoDataUrl } from '../lib/logo';
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from '../lib/constants';
+import { registerModalCloser } from '../lib/backRegistry';
 
 const GROUPS: { title: string; items: { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }[] }[] = [
   {
@@ -88,6 +89,30 @@ export function Layout({ children }: { children: ReactNode }) {
   // The drawer is mobile-only navigation: always close it after a route change.
   useEffect(() => setDrawer(false), [location.pathname]);
 
+  // While the drawer is open it behaves like a modal layer:
+  //  - Android hardware/gesture back closes the DRAWER first (the global back
+  //    handler closes the top-most registered modal before touching routes),
+  //  - Escape closes it on desktop-class devices,
+  //  - the page behind cannot scroll (no half-frozen overlay on Android).
+  useEffect(() => {
+    if (!drawer) return;
+    const unregister = registerModalCloser(() => {
+      setDrawer(false);
+      return true;
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawer(false);
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      unregister();
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [drawer]);
+
   const demo = app.mode === 'local';
   const meta =
     TITLES[location.pathname] ||
@@ -104,7 +129,11 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell">
-      <aside className={`sidebar${drawer ? ' sidebar-open' : ''}`} aria-label="Main navigation">
+      <aside
+        id="app-sidebar"
+        className={`sidebar${drawer ? ' sidebar-open' : ''}`}
+        aria-label="Main navigation"
+      >
         <div className="sidebar-brand">
           {logo ? <img className="brand-logo" src={logo} alt={APP_NAME} /> : <span className="brand-logo" />}
           <div className="brand-text">
@@ -172,7 +201,14 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <div className="main-area">
         <header className="topbar">
-          <button type="button" className="menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}>
+          <button
+            type="button"
+            className="menu-btn"
+            aria-label="Open menu"
+            aria-expanded={drawer}
+            aria-controls="app-sidebar"
+            onClick={() => setDrawer(true)}
+          >
             <MenuIcon size={19} />
           </button>
           <div className="topbar-title">

@@ -5,6 +5,7 @@ import { useApp } from '../store/AppContext';
 import { InvoiceDocument } from '../components/InvoiceDocument';
 import { downloadInvoiceJpg, downloadInvoicePdf, invoiceFileName, printInvoice } from '../services/export';
 import { recordPayment } from '../services/payments';
+import { deleteInvoice } from '../services/invoices';
 import { Button, ConfirmDialog, Field, Modal, Spinner, useToast } from '../components/ui';
 import { formatINR, formatDate } from '../lib/format';
 
@@ -114,9 +115,16 @@ export function InvoiceViewPage() {
   };
 
   const doDelete = async () => {
-    await app.service.delete('invoices', invoice.id);
-    toast('Invoice deleted', 'info');
-    navigate('/invoices');
+    try {
+      // Deletes the bill TOGETHER with its ledger debit and its bill-time
+      // receipts, so the outstanding balance drops immediately instead of
+      // keeping a deleted bill on the books.
+      await deleteInvoice(app.service, invoice.id);
+      toast('Invoice deleted', 'info');
+      navigate('/invoices');
+    } catch (e) {
+      toast('Could not delete the invoice: ' + (e as Error).message, 'error');
+    }
   };
 
   const statusLabel = invoice.status === 'paid' ? 'Paid' : invoice.status === 'partial' ? 'Partial' : 'Credit';
@@ -276,7 +284,7 @@ export function InvoiceViewPage() {
       <ConfirmDialog
         open={deleteOpen}
         title="Delete invoice?"
-        message={`Invoice ${invoice.number} (${formatINR(invoice.total)}) will be permanently removed. Customer ledger is not adjusted automatically.`}
+        message={`Invoice ${invoice.number} (${formatINR(invoice.total)}) will be permanently removed, together with its ledger entry and the cash recorded on it. The customer's outstanding balance is updated automatically.`}
         confirmLabel="Delete"
         onConfirm={() => void doDelete()}
         onCancel={() => setDeleteOpen(false)}

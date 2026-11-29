@@ -1,5 +1,5 @@
 import type { Invoice, InvoiceDraft, InvoiceItem, InvoiceStatus, LedgerEntry, Payment, PaymentDraft } from '../lib/types';
-import { calcBalance, invoiceStatus, invoiceTotals } from '../lib/billing';
+import { calcBalance, invoiceStatus, invoiceTotals, parseInvoiceNumber } from '../lib/billing';
 import { nowISO, todayISO } from '../lib/format';
 import { add, round2, sub, sum } from '../lib/money';
 import type { DataService } from './data';
@@ -401,6 +401,184 @@ async function getInvoicePrefix(svc: DataService): Promise<string> {
   // created — getDoc of a missing doc would fail while offline.
   const settings = await svc.query<{ id: string; invoicePrefix?: string }>('settings');
   return settings.find((s) => s.id === 'business')?.invoicePrefix || 'PF';
+}
+
+/** Oldest-first order: recording time, then invoice number, then id. */
+function oldestFirst(a: Invoice, b: Invoice): number {
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  const na = parseInvoiceNumber('', a.number);
+  const nb = parseInvoiceNumber('', b.number);
+  if (na !== nb) return na < nb ? -1 : 1;
+  return a.id < b.id ? -1 : 1;
+}
+
+/**
+ * Re-derive every remaining invoice's paid/balance/status for ONE customer
+ * from the money the account still holds.
+ *
+ * The ledger is the source of truth: a customer's balance is the sum of their
+ * entries (invoice debits +, receipts −). Allocating the receipts oldest-first
+ * — the same rule `recordPayment` uses — makes the per-invoice figures agree
+ * with that balance:
+ *
+ *     paid(invoice) = min(total, money still available)
+ *     Σ outstanding  = Σ invoice totals − Σ receipts   (floored at 0 overall)
+ *
+ * This is what keeps the Dashboard, Customers and Ledger screens consistent
+ * after an invoice is deleted: money that had been allocated to the deleted
+ * bill (e.g. a customer-level "Receive Payment") becomes available again and
+ * is re-applied to the bills that remain, instead of leaving a paid invoice
+ * behind a ledger that no longer contains the money.
+ *
+ * Only invoices whose stored figures actually differ are written.
+ */
+export async function reallocateCustomerInvoices(svc: DataService, customerId: string): Promise<number> {
+  if (!customerId) return 0;
+  const [invoices, ledger] = await Promise.all([svc.query<Invoice>('invoices'), svc.query<LedgerEntry>('ledger')]);
+  const mine = invoices.filter((i) => i.customerId === customerId);
+  if (mine.length === 0) return 0;
+  const money = round2(
+    sum(
+      ledger
+        .filter((e) => e.customerId === customerId && e.type === 'payment')
+        .map((e) => Math.abs(Number(e.amount) || 0))
+    )
+  );
+  const ts = nowISO();
+  let remaining = money;
+  let changed = 0;
+  for (const inv of [...mine].sort(oldestFirst)) {
+    const total = round2(Number(inv.total) || 0);
+    const paid = round2(Math.min(Math.max(0, total), remaining));
+    remaining = round2(sub(remaining, paid));
+    const balance = calcBalance(total, paid);
+    const status = invoiceStatus(total, paid);
+    if (round2(Number(inv.paid) || 0) === paid && round2(Number(inv.balance) || 0) === balance && inv.status === status) {
+      continue;
+    }
+    await svc.set('invoices', inv.id, { paid, balance, status, updatedAt: ts });
+    changed += 1;
+  }
+  return changed;
+}
+
+export interface InvoiceDeletionResult {
+  invoiceId: string;
+  customerId: string;
+  removedLedgerEntries: number;
+  removedPayments: number;
+  reallocatedInvoices: number;
+}
+
+/**
+ * Delete an invoice WITHOUT leaving money behind.
+ *
+ * Deleting the document alone used to strand the bill's ledger debit (and its
+ * receipts), so the Dashboard / Customers / Ledger kept reporting the deleted
+ * bill as outstanding no matter how many times it was removed.
+ *
+ * What is removed — only records that BELONG to this invoice:
+ *   - its ledger debit (`type: 'invoice'`, `invoiceId` = this bill),
+ *   - the receipts typed in on the bill form (their ledger row AND payment
+ *     document), because that cash belongs to this bill.
+ *
+ * What is preserved:
+ *   - customer-level receipts ("Receive Payment"), which carry `invoiceId: ''`
+ *     — that money stays on the account and is re-allocated to the customer's
+ *     remaining bills (oldest first) or kept as advance credit,
+ *   - every other invoice, every other customer, opening balances and any
+ *     independent ledger entry.
+ *
+ * Net effect on the customer's balance:
+ *   unpaid bill        → its full total disappears (outstanding drops by total)
+ *   partially paid     → only its remaining unpaid part disappears
+ *   fully paid         → net zero, so unrelated balances never move.
+ */
+export async function deleteInvoice(svc: DataService, invoiceId: string): Promise<InvoiceDeletionResult> {
+  const invoice = await svc.get<Invoice>('invoices', invoiceId);
+  const customerId = invoice?.customerId || '';
+
+  // Fetch both collections with the app's watched query shape (offline-safe).
+  const [ledger, payments] = await Promise.all([svc.query<LedgerEntry>('ledger'), svc.query<Payment>('payments')]);
+
+  // 1) This invoice's ledger rows: its debit and its bill-form receipts.
+  const ownLedger = ledger.filter((e) => !!e.invoiceId && e.invoiceId === invoiceId);
+  for (const e of ownLedger) await svc.delete('ledger', e.id);
+
+  // 2) The payment documents the bill form created for this invoice.
+  const ownPayments = payments.filter((p) => !!p.invoiceId && p.invoiceId === invoiceId);
+  for (const p of ownPayments) await svc.delete('payments', p.id);
+
+  // 3) The invoice document LAST: while it still exists a retried delete (or
+  //    the startup repair) can still tell exactly which rows belonged to it.
+  await svc.delete('invoices', invoiceId);
+
+  const reallocatedInvoices = customerId ? await reallocateCustomerInvoices(svc, customerId) : 0;
+  return {
+    invoiceId,
+    customerId,
+    removedLedgerEntries: ownLedger.length,
+    removedPayments: ownPayments.length,
+    reallocatedInvoices
+  };
+}
+
+export interface LedgerRepairResult {
+  removedLedgerEntries: number;
+  removedPayments: number;
+  reallocatedInvoices: number;
+  customers: string[];
+}
+
+/**
+ * Repair stale references left by invoices deleted BEFORE this fix.
+ *
+ * Those deletions removed only the invoice document, so ledger rows and
+ * payment documents pointing at a bill that no longer exists kept inflating
+ * the outstanding balance for ever (e.g. ₹2,625 with an empty bill list).
+ *
+ * Only rows with a NON-EMPTY `invoiceId` whose invoice is missing are
+ * removed:
+ *   - customer-level receipts (`invoiceId: ''`) are never candidates,
+ *   - rows of bills that still exist are never candidates,
+ *   - other collections (expenses, customers, settings) are untouched.
+ *
+ * Affected customers then get `reallocateCustomerInvoices`, so their remaining
+ * bills agree with the repaired ledger.
+ */
+export async function repairOrphanedInvoiceReferences(svc: DataService, opts: { dryRun?: boolean } = {}): Promise<LedgerRepairResult> {
+  const [invoices, ledger, payments] = await Promise.all([
+    svc.query<Invoice>('invoices'),
+    svc.query<LedgerEntry>('ledger'),
+    svc.query<Payment>('payments')
+  ]);
+  const live = new Set(invoices.map((i) => i.id));
+  const isOrphan = (invoiceId: string | undefined): boolean => !!invoiceId && !live.has(invoiceId);
+
+  const orphanLedger = ledger.filter(
+    (e) => isOrphan(e.invoiceId) && (e.type === 'invoice' || e.type === 'payment' || e.type === 'adjustment')
+  );
+  const orphanPayments = payments.filter((p) => isOrphan(p.invoiceId));
+  const customers = Array.from(
+    new Set([...orphanLedger.map((e) => e.customerId), ...orphanPayments.map((p) => p.customerId)].filter(Boolean))
+  );
+
+  if (opts.dryRun) {
+    return { removedLedgerEntries: orphanLedger.length, removedPayments: orphanPayments.length, reallocatedInvoices: 0, customers };
+  }
+
+  for (const e of orphanLedger) await svc.delete('ledger', e.id);
+  for (const p of orphanPayments) await svc.delete('payments', p.id);
+
+  let reallocatedInvoices = 0;
+  for (const customerId of customers) reallocatedInvoices += await reallocateCustomerInvoices(svc, customerId);
+
+  return {
+    removedLedgerEntries: orphanLedger.length,
+    removedPayments: orphanPayments.length,
+    reallocatedInvoices,
+    customers
+  };
 }
 
 /** Aggregate outstanding across all invoices (fallback if ledger unavailable). */

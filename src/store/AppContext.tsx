@@ -15,6 +15,7 @@ import {
   saveTheme
 } from '../lib/themes';
 import { emitToast } from '../lib/toastBus';
+import { repairOrphanedInvoiceReferences } from '../services/invoices';
 
 interface AppStore {
   service: DataService;
@@ -227,6 +228,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, 4000);
     return () => clearTimeout(timeout);
   }, [user, invoices.length, service, business.invoicePrefix]);
+
+  // One-shot safety net: remove ledger/payment rows that point at invoices
+  // deleted before the delete fix shipped (they kept a deleted bill's balance
+  // on the Dashboard for ever). Runs only once per session, only when the data
+  // is trustworthy (online cloud snapshot, or the device-local store), and
+  // only for rows whose invoice document does not exist.
+  const repairedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || !service.basePath) return;
+    if (!(service.kind === 'local' || online)) return;
+    const key = `${service.kind}:${user.uid}`;
+    if (repairedRef.current === key) return;
+    const timer = window.setTimeout(() => {
+      repairedRef.current = key;
+      void repairOrphanedInvoiceReferences(service).catch(() => undefined);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [user, service, online]);
 
   const signInGoogle = useCallback(async () => {
     if (service.kind === 'firestore') {

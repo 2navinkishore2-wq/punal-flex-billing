@@ -1390,18 +1390,9 @@ img {
   .app-shell {
     flex-direction: column;
   }
-  .sidebar {
-    transform: translateX(-100%);
-    transition: transform 0.2s ease;
-    z-index: 45;
-    box-shadow: var(--shadow-lg);
-  }
-  .sidebar.sidebar-open {
-    transform: translateX(0);
-  }
-  .scrim {
-    display: block;
-  }
+  /* The drawer itself (display, stacking, back/scroll behaviour) lives in the
+     "mobile drawer" block at the end of this file so it covers the touch
+     landscape breakpoints too. */
   .main-area {
     margin-left: 0;
   }
@@ -1497,5 +1488,37 @@ img {
 @media (max-width: 420px) {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --------------------------- mobile drawer -------------------------------- */
+/*
+ * theme.css HIDES .sidebar with `display: none` on phones (≤1023px) and on
+ * touch devices in landscape. layout.css only moved it with a transform, so
+ * the <aside> stayed display:none while `.scrim` was shown: pressing the
+ * hamburger produced a dark overlay with no navigation in it.
+ *
+ * The drawer therefore re-asserts `display` under exactly the same media
+ * conditions (comma = OR), sits above the scrim (45 > 39) and the top bar
+ * (30), and is only interactive / in the accessibility tree while open.
+ */
+@media (max-width: 1023px), (pointer: coarse) and (orientation: landscape) {
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 45;
+    box-shadow: var(--shadow-lg);
+    transition: transform 0.2s ease, visibility 0.2s ease;
+  }
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .scrim {
+    display: block;
   }
 }

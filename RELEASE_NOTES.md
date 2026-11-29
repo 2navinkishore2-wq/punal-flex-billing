@@ -8,6 +8,80 @@ Platforms: Windows (EXE installer), Android (APK), Web/PWA
 - Android versionCode 3 / versionName 1.4.0
 - GitHub: https://github.com/2navinkishore2-wq/punal-flex-billing
 
+## v1.4.0 correction build 2 — invoice deletion balance + Android drawer
+
+### Bug 1 — Outstanding balance did not update after deleting an invoice
+
+Root cause: deletion removed **only the invoice document**. Its ledger debit
+(`+total`) and its bill-time payment rows stayed in Firestore, and every
+screen derives outstanding money from the ledger — so a deleted bill kept
+inflating Outstanding for ever (₹2,625 with an empty bill list).
+
+- New `deleteInvoice()` (services/invoices.ts) removes the invoice **and** the
+  records that belong to it: its ledger debit and the receipts entered on the
+  bill form (ledger row **and** payment document). The invoice document is
+  deleted last, so an interrupted delete is still repairable.
+- Customer-level receipts (`invoiceId: ''`) are never deleted. New
+  `reallocateCustomerInvoices()` re-applies the money the account still holds
+  to the customer's remaining bills, oldest first — the same rule
+  `recordPayment` uses — so per-invoice `paid`/`balance` always add up to the
+  ledger.
+- Net effect: unpaid → the full total leaves; partially paid → only the
+  remaining unpaid part leaves (its own cash goes with it); fully paid → net
+  zero, so unrelated balances never move.
+- `repairOrphanedInvoiceReferences()` repairs bills deleted **before** this
+  fix: only rows with a non-empty `invoiceId` whose invoice no longer exists
+  are removed (never customer-level receipts, never another bill's rows), then
+  affected customers are re-allocated. Runs once per session, 3 s after load,
+  only when the data source is trustworthy (online cloud snapshot or the
+  device-local store).
+- InvoiceView now calls `deleteInvoice()` and its confirmation dialog says the
+  balance is updated (it previously warned that the ledger was *not* adjusted).
+
+### Bug 2 — Android hamburger showed a shadow but no menu
+
+Root cause: `theme.css` hides `.sidebar` with `display: none` under
+`max-width: 1023px` and under `(pointer: coarse) and (orientation: landscape)`.
+The ported layout only moved that `<aside>` with `transform`, so it stayed
+`display:none` while the scrim rendered — a dark overlay with nothing in it.
+
+- `layout.css` now re-asserts the drawer under exactly the media conditions
+  that hide it (`@media (max-width: 1023px), (pointer: coarse) and
+  (orientation: landscape)`), with `display:flex`, `z-index: 45` (above the
+  scrim 39 and top bar 30), `visibility`/`pointer-events` toggled by
+  `.sidebar-open`.
+- The drawer is now a proper modal layer: Android back closes it first through
+  the existing back registry (instead of exiting the app), Escape closes it,
+  the scrim closes it, body scroll is locked while open, and any navigation
+  closes it. Desktop sidebar is untouched (the rules only apply where the
+  sidebar was hidden anyway).
+- Colours still come entirely from the theme tokens (`--navy-900`,
+  `--sidebar-*`), so light, dark and AMOLED themes all render it.
+
+### Verification of this build
+
+- `tsc --noEmit` clean; `vitest run` **224 tests / 24 files passed**, including
+  two new suites: `src/invoices.delete.test.ts` (13 tests — the owner's
+  ₹10,000 + ₹5,000 → ₹15,000 → delete → ₹5,000 → delete → ₹0 scenario, credit,
+  partial, fully paid, customer-level receipt re-allocation, other customers,
+  double delete, stale-reference repair and dry run) and
+  `src/mobileDrawer.test.tsx` (9 tests — drawer open/close, Escape, Android back
+  via the modal registry, scroll lock, nav links, plus CSS assertions that the
+  drawer re-shows the sidebar theme.css hides, above the scrim).
+- Ran the app at a **390×844 mobile viewport** against the existing demo data:
+  Outstanding ₹900 (PF-0001 ₹750 + PF-0002 ₹150) → deleted PF-0002 → ₹750 →
+  deleted PF-0001 → **₹0**, Bill History empty, Today's Sales ₹0, and the
+  device store ended with 0 invoices / 0 ledger rows / 0 payment docs. Ledger
+  and Customers showed ₹0 as well.
+- Seeded the pre-fix corruption (ledger rows and a payment doc pointing at a
+  deleted invoice, ₹2,625) and reloaded: the Dashboard reproduced ₹2,625 with
+  an empty bill list, and the startup repair cleared the rows back to **₹0**.
+- Mobile drawer at 390×844: computed style is `display:flex`, `visibility:
+  visible`, `transform: translateX(0)`, `z-index: 45` (scrim 39, top bar 30);
+  the navigation links sit above the scrim, the scrim and Escape close it, and
+  choosing a nav item closes it and changes the page. Screenshot:
+  `docs/screenshots/fixed-mobile-drawer.png`.
+
 ## v1.4.0 correction build — Save Invoice fix + Siragu Flex UI migration
 
 This build replaces the first v1.4.0 assets. Two blocking problems from the
@@ -125,22 +199,22 @@ default rates stay Flex ₹7.50 / Star ₹25 / Sunpack ₹25 / Vinyl ₹25 per s
 
 | File | Size | Purpose |
 | --- | --- | --- |
-| `Punal-Flex-Billing-v1.4.0-Setup.exe` | 118,549,390 B | Windows NSIS installer (unsigned) |
-| `Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap` | 122,826 B | Differential-update blockmap |
+| `Punal-Flex-Billing-v1.4.0-Setup.exe` | 118,549,738 B | Windows NSIS installer (unsigned) |
+| `Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap` | 122,911 B | Differential-update blockmap |
 | `latest.yml` | 367 B | Auto-update manifest (1.4.0, sha512, size) |
-| `Punal-Flex-Billing-v1.4.0-test.apk` | 9,060,882 B | Android debug/test APK |
+| `Punal-Flex-Billing-v1.4.0-test.apk` | 9,057,833 B | Android debug/test APK |
 | `SHA256SUMS.txt` | — | SHA-256 of the three artifacts |
 
 `latest.yml` sha512 matches the installer exactly:
-`T/tl55Ulrx4cgyiRnsccf7mNSR+Q3EMk/oAUc8ySeOA+I9ID6YsvdOCbv9uNZAxJkGRCoN/AajEzkz6svTh2BQ==`
+`1QlOyQqOWbufENgFXxOo0F2O7DuYOdm6vLTg0D822mRqyePUCMNJtbwWXwIPLVkBf9tK7hisfUgBxGN7Vkhgnw==`
 
 SHA-256:
 
 ```
-7e5de1c5ecb103e8b9d636f5beb880ed1427a24b3a396f39319cda16aa983eaa  Punal-Flex-Billing-v1.4.0-Setup.exe
-133adb031d6659bbb95aa3d5e136e8bfb0ab7511dd0d26908836688aad50d8c2  Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap
-59a2343b5cc6abfdb5210c948a0ea30de6866fe7d5557fd5bbef9c51ce05dd27  Punal-Flex-Billing-v1.4.0-test.apk
-954a985ea3906f871652d5d10572c4151f040a424b1ca913848f6633c653e60b  latest.yml
+bfc0fdb909c95a93820f0a86a3de1d4ff1bbb3e2d30e8483b9ad597a4fcc0406  Punal-Flex-Billing-v1.4.0-Setup.exe
+bc07da838657f0097e5a5da592011f6af5aa22461f55e4631718a5086adb2820  Punal-Flex-Billing-v1.4.0-Setup.exe.blockmap
+0cc5aa08d56b5a7d738c6b8b06b1c536d755b7c1e4c315e7bdd7a0973a694ff5  Punal-Flex-Billing-v1.4.0-test.apk
+42ce6e2730495221479738df2b911b1ca002ac8d23da9f54c77d6a0f1c5a66a1  latest.yml
 ```
 
 UI screenshots captured from this build are in `docs/screenshots/`
