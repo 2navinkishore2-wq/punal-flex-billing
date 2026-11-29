@@ -3,9 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithRedirect,
   signInWithCredential,
-  getRedirectResult,
   onAuthStateChanged,
   signOut as fbSignOut,
   connectAuthEmulator,
@@ -180,9 +178,9 @@ export class FirestoreDataService implements DataService {
       connectAuthEmulator(auth, `http://${emulator.authHost}:${emulator.authPort}`, { disableWarnings: true });
     }
     // Single source of truth for the session: fires on popup sign-in, on the
-    // return trip of the Android redirect flow, and on session restore after a
-    // page reload. The profile doc is ensured here so every path (including
-    // Android + reload) creates it exactly once.
+    // Android native credential exchange, and on session restore after a page
+    // reload. The profile doc is ensured here so every path creates it exactly
+    // once.
     onAuthStateChanged(auth, (user) => {
       // TEMP-DIAG: auth events around the save (session restore / reset?)
       diagLog('auth.onAuthStateChanged', { signedIn: !!user, uid: user ? user.uid : null });
@@ -202,10 +200,6 @@ export class FirestoreDataService implements DataService {
         this.frameRatesSeeded = false;
       }
     });
-    // Android/Capacitor uses the redirect flow: resolve any pending result.
-    if (isNative()) {
-      getRedirectResult(auth).catch(() => undefined);
-    }
   }
 
   private toAuthUser(user: FirebaseUser): AuthUser {
@@ -220,68 +214,27 @@ export class FirestoreDataService implements DataService {
 
   async signInWithGoogle(): Promise<AuthUser> {
     const auth = getAuth(this.app!);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
 
     if (isNative()) {
-      // TEMP-DIAG: capture the native error so a combined message can be shown
-      // when both the native and redirect paths fail (remove after diagnosis).
-      let nativeErr: string | null = null;
-      // Native Credential Manager path — obtains a Google ID token and
-      // exchanges it with Firebase via signInWithCredential (same UID as the
-      // web popup path because Firebase federates by Google account). Falls
-      // back to the JS SDK redirect flow if native is unavailable or mis-      // configured.
-      if (isNativeGoogleConfigured()) {
-        try {
-          const { idToken } = await signInWithNativeGoogle();
-          const cred = GoogleAuthProvider.credential(idToken);
-          const result = await signInWithCredential(auth, cred);
-          return this.toAuthUser(result.user);
-        } catch (e) {
-          if (e instanceof NativeGoogleSignInError && e.code === 'CANCELLED') {
-            throw e;
-          }
-          nativeErr = (e as Error).message || String(e);
-          // TEMP-DIAG: also visible in Logcat under the Chromium tag.
-          console.error('[auth-diagnostic] native Google sign-in error:', nativeErr);
-        }
+      // Android must never use Firebase's browser redirect flow: it opens the
+      // system browser, which then tries to load http://localhost and fails
+      // with ERR_CONNECTION_REFUSED. Use the OS Google account (Credential
+      // Manager) and exchange its ID token with Firebase instead. This keeps
+      // the same Firebase UID as the web/Windows popup for the same account.
+      if (!isNativeGoogleConfigured()) {
+        throw new NativeGoogleSignInError(
+          'Google Sign-In is not configured for this app build. Add VITE_GOOGLE_WEB_CLIENT_ID and rebuild.',
+          'NOT_CONFIGURED'
+        );
       }
-
-      // The WebView navigates to Google and back to the app; the page context
-      // reloads, so the session is resolved on the return trip by
-      // setupAuth -> getRedirectResult + onAuthStateChanged. Wait for that
-      // session here instead of racing getRedirectResult (which is null until
-      // the return navigation).
-      try {
-        await signInWithRedirect(auth, provider);
-        return await new Promise<AuthUser>((resolve, reject) => {
-          let timer: ReturnType<typeof setTimeout> | undefined;
-          const unsub = onAuthStateChanged(auth, (u) => {
-            if (u) {
-              if (timer) clearTimeout(timer);
-              unsub();
-              resolve(this.toAuthUser(u));
-            }
-          });
-          timer = setTimeout(() => {
-            unsub();
-            reject(new Error('sign-in-was-cancelled'));
-          }, 30000);
-          // Keep Node (tests) from hanging on the safety timer.
-          if (typeof (timer as unknown as { unref?: () => void }).unref === 'function') {
-            (timer as unknown as { unref: () => void }).unref();
-          }
-        });
-      } catch (e) {
-        const redirectErr = (e as Error).message || String(e);
-        // TEMP-DIAG: label the failing path(s) so the exact error is visible.
-        console.error('[auth-diagnostic] redirect flow error:', redirectErr);
-        if (nativeErr) {
-          throw new Error(`[native-google] ${nativeErr} | [redirect] ${redirectErr}`);
-        }
-        throw new Error(`[redirect] ${redirectErr}`);
-      }
+      const { idToken } = await signInWithNativeGoogle();
+      const cred = GoogleAuthProvider.credential(idToken);
+      const result = await signInWithCredential(auth, cred);
+      return this.toAuthUser(result.user);
     }
+
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     const cred = await signInWithPopup(auth, provider);
     return this.toAuthUser(cred.user);
   }
@@ -489,7 +442,7 @@ export class FirestoreDataService implements DataService {
    */
   async clearLocalData(): Promise<void> {
     if (this.db && this.basePath) {
-      for (const name of ['customers', 'invoices', 'payments', 'ledger', 'frameRates', 'settings']) {
+      for (const name of ['customers', 'invoices', 'payments', 'ledger', 'expenses', 'frameRates', 'settings']) {
         await this.deleteAllAccountDocs(name);
       }
       // Invoice-number counter — a fresh account starts numbering again.

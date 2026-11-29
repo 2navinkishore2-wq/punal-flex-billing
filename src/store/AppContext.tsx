@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AuthUser, BusinessSettings, Customer, FramePrice, Invoice, LedgerEntry, Payment, ProductRates, SyncStatus } from '../lib/types';
+import type { AuthUser, BusinessSettings, Customer, Expense, FramePrice, Invoice, LedgerEntry, Payment, ProductRates, SyncStatus } from '../lib/types';
 import type { DataService, QuerySpec } from '../services/data';
 import { createService, type DataMode, type ServiceBundle } from '../services/index';
 import { LocalDataService } from '../services/localService';
@@ -30,6 +30,8 @@ interface AppStore {
   invoices: Invoice[];
   payments: Payment[];
   ledger: LedgerEntry[];
+  /** Business expenses. Reporting only — never part of invoices or the ledger. */
+  expenses: Expense[];
   frameRates: FramePrice[];
   business: BusinessSettings;
   rates: ProductRates;
@@ -173,6 +175,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const payments = useLiveCollection<Payment>(service, 'payments', { orderBy: { field: 'createdAt', dir: 'desc' } });
   const ledger = useLiveCollection<LedgerEntry>(service, 'ledger');
   const frameRates = useLiveCollection<FramePrice>(service, 'frameRates');
+  const expenses = useLiveCollection<Expense>(service, 'expenses', { orderBy: { field: 'date', dir: 'desc' } });
   const settingsDocs = useLiveCollection<{ id: string } & Record<string, unknown>>(service, 'settings');
 
   // Settings docs are live collections too, so rate/business changes made on
@@ -277,6 +280,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       invoices,
       payments,
       ledger,
+      expenses,
       frameRates,
       business,
       rates,
@@ -286,7 +290,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signInDemo,
       signOut
     }),
-    [service, mode, configured, user, authLoading, syncStatus, syncError, online, customers, invoices, payments, ledger, frameRates, business, rates, theme, setTheme, signInGoogle, signInDemo, signOut]
+    [service, mode, configured, user, authLoading, syncStatus, syncError, online, customers, invoices, payments, ledger, expenses, frameRates, business, rates, theme, setTheme, signInGoogle, signInDemo, signOut]
   );
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

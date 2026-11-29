@@ -22,13 +22,22 @@
  */
 'use strict';
 
-const { app, BrowserWindow, shell, Menu, ipcMain, session } = require('electron');
+const { app, BrowserWindow, shell, Menu, ipcMain, session, dialog } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const APP_PORT = 38991;
+// Unique Windows identity. It must not collide with SK Flex Billing or Kalai
+// Digital Billing: all three apps started from the same codebase, and the old
+// shared `com.skflexbilling.app` id made Windows group them as one product
+// (taskbar identity, notifications, installer). This id is independent of the
+// Android applicationId and of the Electron userData directory, so no existing
+// invoice, customer, Firebase session or local database is moved.
+const APP_USER_MODEL_ID = 'com.punalflexbilling.app';
+
+app.setAppUserModelId(APP_USER_MODEL_ID);
 
 // ---------------------------------------------------------------------------
 // Single instance: two copies would fight over the fixed port and over the

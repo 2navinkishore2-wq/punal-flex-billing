@@ -1,7 +1,7 @@
 import type { BusinessSettings, ProductKey, ProductRates } from './types';
 
 export const APP_NAME = 'Punal Flex Billing';
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 export const APP_TAGLINE = 'Flex • Star • Sunpack • Vinyl • Frame';
 export const BRAND_COLOR = '#0d9193';
 

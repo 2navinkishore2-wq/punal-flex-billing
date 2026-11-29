@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { IndianRupee, FileText, Users, AlertCircle, Plus, ReceiptText, ChevronRight } from 'lucide-react';
+import { IndianRupee, FileText, Users, AlertCircle, Plus, ReceiptText, ChevronRight, Wallet } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { formatINR, formatDate } from '../lib/format';
 import { round2 } from '../lib/money';
@@ -9,12 +9,16 @@ import { totalOutstandingFromLedger } from '../services/ledger';
 import { Card, EmptyState, StatCard, StatusBadge, Button, Row } from '../components/ui';
 
 export function DashboardPage() {
-  const { invoices, customers, ledger } = useApp();
+  const { invoices, customers, ledger, expenses } = useApp();
   const navigate = useNavigate();
   const today = todayISO();
 
   const stats = useMemo(() => {
     const todayInvoices = invoices.filter((i) => i.date === today);
+    // Expenses are additive reporting data: they never touch bill totals.
+    const monthExpenses = round2(
+      expenses.filter((e) => e.date.slice(0, 7) === today.slice(0, 7)).reduce((a, e) => a + e.amount, 0)
+    );
     const todaySales = round2(todayInvoices.reduce((a, i) => a + i.total, 0));
     // Outstanding = sum of each customer's current receivable from the ledger
     // (invoices − payments), computed from entry amounts so it is correct
@@ -22,8 +26,8 @@ export function DashboardPage() {
     const totalOutstanding = totalOutstandingFromLedger(ledger);
     const recentInvoices = [...invoices].sort((a, b) => (a.createdAt > b.createdAt ? -1 : 1)).slice(0, 5);
     const recentCustomers = [...customers].sort((a, b) => (a.createdAt > b.createdAt ? -1 : 1)).slice(0, 5);
-    return { todaySales, todayBills: todayInvoices.length, totalCustomers: customers.length, totalOutstanding, recentInvoices, recentCustomers };
-  }, [invoices, customers, ledger, today]);
+    return { todaySales, todayBills: todayInvoices.length, totalCustomers: customers.length, totalOutstanding, monthExpenses, recentInvoices, recentCustomers };
+  }, [invoices, customers, ledger, expenses, today]);
 
   return (
     <div className="page">
@@ -35,6 +39,7 @@ export function DashboardPage() {
         <StatCard label="Today's Bills" value={String(stats.todayBills)} icon={<FileText size={17} />} tone="green" />
         <StatCard label="Total Customers" value={String(stats.totalCustomers)} icon={<Users size={17} />} tone="navy" />
         <StatCard label="Outstanding" value={formatINR(stats.totalOutstanding)} icon={<AlertCircle size={17} />} tone="red" />
+        <StatCard label="This Month's Expenses" value={formatINR(stats.monthExpenses)} icon={<Wallet size={17} />} tone="amber" />
       </div>
 
       <Row className="btn-wrap" style={{ marginBottom: 16 }}>

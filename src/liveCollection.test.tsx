@@ -98,7 +98,7 @@ afterEach(() => {
 });
 
 describe('useLiveCollection cloud subscription lifecycle', () => {
-  it('attaches no listener before auth, attaches all six after basePath resolves, and delivers documents', async () => {
+  it('attaches no listener before auth, attaches all seven after basePath resolves, and delivers documents', async () => {
     render(
       <AppProvider>
         <Probe />
@@ -114,9 +114,9 @@ describe('useLiveCollection cloud subscription lifecycle', () => {
       fake.login();
     });
 
-    await waitFor(() => expect(fake.watchers.length).toBe(6));
+    await waitFor(() => expect(fake.watchers.length).toBe(7));
     const names = fake.watchers.map((w) => w.name).sort();
-    expect(names).toEqual(['customers', 'frameRates', 'invoices', 'ledger', 'payments', 'settings']);
+    expect(names).toEqual(['customers', 'expenses', 'frameRates', 'invoices', 'ledger', 'payments', 'settings']);
     expect(fake.watchers.every((w) => w.active)).toBe(true);
 
     // A delivered document flows into the context -> the UI list updates.
@@ -140,7 +140,7 @@ describe('useLiveCollection cloud subscription lifecycle', () => {
     await act(async () => {
       fake.login();
     });
-    await waitFor(() => expect(fake.watchers.length).toBe(6));
+    await waitFor(() => expect(fake.watchers.length).toBe(7));
 
     // Sign out: basePath '' -> all previous listeners are unsubscribed and
     // the context is cleared (no stale data from the old user).
@@ -155,7 +155,7 @@ describe('useLiveCollection cloud subscription lifecycle', () => {
     await act(async () => {
       fake.login();
     });
-    await waitFor(() => expect(fake.watchers.filter((w) => w.active).length).toBe(6));
-    expect(fake.watchers.filter((w) => w.active).length).toBe(6);
+    await waitFor(() => expect(fake.watchers.filter((w) => w.active).length).toBe(7));
+    expect(fake.watchers.filter((w) => w.active).length).toBe(7);
   });
 });

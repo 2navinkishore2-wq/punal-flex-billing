@@ -6,6 +6,7 @@ import {
   FileText,
   Users,
   BookOpen,
+  Wallet,
   SlidersHorizontal,
   Settings,
   Menu as MenuIcon,
@@ -24,6 +25,7 @@ const NAV = [
   { to: '/invoices', label: 'Invoices', icon: FileText, end: true },
   { to: '/customers', label: 'Customers', icon: Users, end: true },
   { to: '/ledger', label: 'Ledger', icon: BookOpen, end: true },
+  { to: '/expenses', label: 'Expense', icon: Wallet, end: true },
   { to: '/rates', label: 'Rates', icon: SlidersHorizontal, end: true },
   { to: '/settings', label: 'Settings', icon: Settings, end: true }
 ];

@@ -7,6 +7,7 @@ export const BACKUP_COLLECTIONS = [
   'invoices',
   'payments',
   'ledger',
+  'expenses',
   'frameRates',
   'settings',
   // Invoice-number counter (Firestore) so restored bills never reuse a number.

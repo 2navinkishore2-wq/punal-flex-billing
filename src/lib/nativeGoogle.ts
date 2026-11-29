@@ -42,6 +42,14 @@ export class NativeGoogleSignInError extends Error {
   }
 }
 
+/** Cached plugin initialization (one client per app session). */
+let initPromise: Promise<void> | null = null;
+
+/** Test helper: clears the cached plugin initialization. */
+export function resetNativeGoogleInitialization(): void {
+  initPromise = null;
+}
+
 /**
  * Sign in with the OS Google account and return the ID token. The caller
  * exchanges the token with Firebase via signInWithCredential.
@@ -60,7 +68,17 @@ export async function signInWithNativeGoogle(): Promise<NativeGoogleUser> {
   try {
     // Code-split so the web/Electron bundle never pulls in the plugin.
     const { SocialLogin } = await import('@capgo/capacitor-social-login');
-    await SocialLogin.initialize({ google: { webClientId } });
+    // Initialize once per app session: re-initializing on every tap can reset
+    // the Credential Manager client and make account selection flaky.
+    if (!initPromise) {
+      initPromise = SocialLogin.initialize({
+        google: { webClientId, mode: 'online' }
+      }).catch((error) => {
+        initPromise = null;
+        throw error;
+      });
+    }
+    await initPromise;
     // No custom scopes: the plugin already requests email/profile/openid, which
     // is what we need for the Firebase ID token. (Passing custom scopes would
     // require modifying MainActivity per the plugin docs.)
@@ -79,17 +97,34 @@ export async function signInWithNativeGoogle(): Promise<NativeGoogleUser> {
     };
   } catch (e) {
     if (e instanceof NativeGoogleSignInError) throw e;
-    const msg = e instanceof Error ? e.message : String(e);
-    // TEMP-DIAG: log the raw plugin rejection (message + code) — visible in
-    // Logcat under the Chromium tag. Contains no tokens/secrets.
+    const msg = pluginErrorText(e);
+    // Diagnostic only: never includes tokens or secrets. Logcat tag: Chromium.
     const rawCode = (e as { code?: unknown })?.code;
     console.error('[auth-diagnostic] capacitor-google plugin error:', msg, rawCode ? `code=${rawCode}` : '');
     // Credential Manager reports cancellation inside the message; be liberal.
-    if (/cancel/i.test(msg)) {
+    if (/cancell?ed/i.test(msg)) {
       throw new NativeGoogleSignInError('Native Google sign-in was cancelled.', 'CANCELLED');
     }
     throw new NativeGoogleSignInError(`Native Google sign-in failed: ${msg}`, 'FAILED');
   }
+}
+
+/** Extract a readable message from the several error shapes Capacitor emits. */
+function pluginErrorText(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === 'string') return e;
+  if (e && typeof e === 'object') {
+    const record = e as { message?: unknown; errorMessage?: unknown; code?: unknown };
+    if (typeof record.message === 'string' && record.message.trim()) return record.message;
+    if (typeof record.errorMessage === 'string' && record.errorMessage.trim()) return record.errorMessage;
+    if (record.code != null) return `error ${String(record.code)}`;
+    try {
+      return JSON.stringify(e);
+    } catch {
+      /* fall through */
+    }
+  }
+  return String(e);
 }
 
 /** Best-effort native sign-out; Firebase sign-out remains the source of truth. */

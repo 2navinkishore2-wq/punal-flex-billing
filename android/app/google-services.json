@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "14433888058",
+    "project_id": "sk-flex-billing",
+    "storage_bucket": "sk-flex-billing.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:14433888058:android:punalflexbilling",
+        "android_client_info": {
+          "package_name": "com.skflexbilling.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "14433888058-ekmu29bnsmgtiujtseunncgpefi8e98v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbafdnBUFAEWTzTZ859CUroJfzybDaQBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "14433888058-ekmu29bnsmgtiujtseunncgpefi8e98v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

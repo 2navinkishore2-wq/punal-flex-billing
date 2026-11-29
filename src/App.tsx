@@ -11,6 +11,7 @@ import { InvoiceViewPage } from './pages/InvoiceView';
 import { CustomersPage } from './pages/Customers';
 import { CustomerDetailPage } from './pages/CustomerDetail';
 import { LedgerPage } from './pages/Ledger';
+import { ExpensesPage } from './pages/Expenses';
 import { RatesPage } from './pages/Rates';
 import { SettingsPage } from './pages/Settings';
 import { BackButtonHandler } from './pages/AndroidBack';
@@ -69,6 +70,7 @@ function Shell() {
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/customers/:id" element={<CustomerDetailPage />} />
         <Route path="/ledger" element={<LedgerPage />} />
+        <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/rates" element={<RatesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

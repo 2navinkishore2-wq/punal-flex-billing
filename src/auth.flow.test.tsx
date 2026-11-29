@@ -251,24 +251,14 @@ describe('FirestoreDataService auth session lifecycle', () => {
     expect(mocks.setDoc).toHaveBeenCalledTimes(1);
   });
 
-  it('Android redirect flow: uses signInWithRedirect and resolves the session on the return trip', async () => {
+  it('Android startup never starts or resolves a browser redirect (no localhost loopback)', async () => {
     (window as unknown as Record<string, unknown>).Capacitor = { isNativePlatform: () => true };
     try {
       const svc = new FirestoreDataService(CONFIG);
-      // setupAuth wired getRedirectResult for the native return trip:
-      expect(mocks.getRedirectResult).toHaveBeenCalled();
-      mocks.signInWithRedirect.mockResolvedValue(undefined);
-      const p = svc.signInWithGoogle();
-      expect(mocks.signInWithRedirect).toHaveBeenCalled();
-      // signInWithGoogle registers its auth-state listener a microtask after the
-      // call returns; let it settle, then simulate the WebView return trip.
-      await flush();
-      for (const cb of mocks.authStateCallbacks) cb(fbUser('alice'));
-      await flush();
-      await expect(p).resolves.toEqual(expect.objectContaining({ uid: 'alice' }));
-      expect(svc.getAuthUser()?.uid).toBe('alice');
-      expect(svc.basePath).toBe('users/alice');
-      expect(mocks.setDoc).toHaveBeenCalledTimes(1); // profile ensured on return too
+      // Nothing may navigate the WebView/system browser on startup.
+      expect(mocks.getRedirectResult).not.toHaveBeenCalled();
+      expect(mocks.signInWithRedirect).not.toHaveBeenCalled();
+      expect(svc.getAuthUser()).toBeNull();
     } finally {
       delete (window as unknown as Record<string, unknown>).Capacitor;
     }
@@ -341,7 +331,7 @@ describe('native Google sign-in on Android', () => {
     expect(mocks.signInWithRedirect).not.toHaveBeenCalled();
   });
 
-  it('native failure (e.g. SHA-1 not configured) falls back to signInWithRedirect', async () => {
+  it('native failure surfaces the error and never falls back to the broken redirect', async () => {
     vi.mocked(isNativeGoogleConfigured).mockReturnValue(true);
     vi.mocked(signInWithNativeGoogle).mockRejectedValue(
       new NativeGoogleSignInError(
@@ -349,33 +339,27 @@ describe('native Google sign-in on Android', () => {
         'FAILED'
       )
     );
-    mocks.signInWithRedirect.mockResolvedValue(undefined);
 
     const svc = new FirestoreDataService(CONFIG);
-    // Redirect flow: fires the promise that waits for onAuthStateChanged.
-    const p = svc.signInWithGoogle();
+    await expect(svc.signInWithGoogle()).rejects.toMatchObject({
+      code: 'FAILED',
+      message: expect.stringContaining('Developer console')
+    });
     expect(signInWithNativeGoogle).toHaveBeenCalledTimes(1);
-    // Flush so the async function's microtask reaches signInWithRedirect:
-    await flush();
-    expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1);
-    // Simulate redirect return trip:
-    for (const cb of mocks.authStateCallbacks) cb(fbUser('alice'));
-    await flush();
-    await expect(p).resolves.toEqual(expect.objectContaining({ uid: 'alice' }));
+    // The old code silently opened Chrome -> http://localhost -> connection
+    // refused. That path must never run on Android again.
+    expect(mocks.signInWithRedirect).not.toHaveBeenCalled();
+    expect(mocks.signInWithPopup).not.toHaveBeenCalled();
   });
 
-  it('native not configured (no web client ID) uses redirect path directly', async () => {
+  it('native not configured (no web client ID) fails with NOT_CONFIGURED, not a redirect', async () => {
     vi.mocked(isNativeGoogleConfigured).mockReturnValue(false);
-    mocks.signInWithRedirect.mockResolvedValue(undefined);
 
     const svc = new FirestoreDataService(CONFIG);
-    const p = svc.signInWithGoogle();
+    await expect(svc.signInWithGoogle()).rejects.toMatchObject({ code: 'NOT_CONFIGURED' });
     expect(signInWithNativeGoogle).not.toHaveBeenCalled();
-    expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1);
-    await flush();
-    for (const cb of mocks.authStateCallbacks) cb(fbUser('alice'));
-    await flush();
-    await expect(p).resolves.toEqual(expect.objectContaining({ uid: 'alice' }));
+    expect(mocks.signInWithRedirect).not.toHaveBeenCalled();
+    expect(mocks.signInWithPopup).not.toHaveBeenCalled();
   });
 
   it('signOut also calls native logout', async () => {

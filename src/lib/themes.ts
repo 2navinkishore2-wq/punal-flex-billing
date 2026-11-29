@@ -30,6 +30,8 @@ export const THEMES: ThemeDef[] = [
       --border:#d5e1ef;--green:#1f7a46;--green-bg:#d7f0e1;--amber:#a3650b;--amber-bg:#fbeed2;
       --red:#b3261e;--red-bg:#fbe0dd;--blue:#2166c4;--blue-bg:#dbe8fb;
       --input-bg:#ffffff;--hover:#f3f7fd;
+      --sidebar-text:#cbd5e1;--sidebar-heading:#ffffff;--sidebar-muted:#6b8aad;
+      --sidebar-nav:#94aec8;--sidebar-nav-hover:#e2eaf6;
       --shadow-sm:0 1px 2px rgba(15,33,54,.06);--shadow:0 4px 14px rgba(15,33,54,.08);--shadow-lg:0 12px 32px rgba(15,33,54,.16);
     `,
   },
@@ -43,6 +45,8 @@ export const THEMES: ThemeDef[] = [
       --border:#e2e8f0;--green:#059669;--green-bg:#d1fae5;--amber:#d97706;--amber-bg:#fef3c7;
       --red:#dc2626;--red-bg:#fee2e2;--blue:#2563eb;--blue-bg:#dbeafe;
       --input-bg:#ffffff;--hover:#f8fafc;
+      --sidebar-text:#cbd5e1;--sidebar-heading:#ffffff;--sidebar-muted:#64748b;
+      --sidebar-nav:#94a3b8;--sidebar-nav-hover:#e2e8f0;
       --shadow-sm:0 1px 2px rgba(15,23,42,.06);--shadow:0 4px 14px rgba(15,23,42,.08);--shadow-lg:0 12px 32px rgba(15,23,42,.16);
     `,
   },
@@ -57,6 +61,8 @@ export const THEMES: ThemeDef[] = [
       --border:#24344d;--green:#4fbd7a;--green-bg:#143626;--amber:#e0a447;--amber-bg:#3a2a10;
       --red:#f06a62;--red-bg:#3d1a1a;--blue:#5aa3f5;--blue-bg:#152c48;
       --input-bg:#0d1626;--hover:#16233a;
+      --sidebar-text:#94aed2;--sidebar-heading:#d4e6f9;--sidebar-muted:#516a84;
+      --sidebar-nav:#7086a3;--sidebar-nav-hover:#a9bad2;
       --shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 4px 14px rgba(0,0,0,.45);--shadow-lg:0 12px 32px rgba(0,0,0,.6);
     `,
   },
@@ -70,6 +76,8 @@ export const THEMES: ThemeDef[] = [
       --border:#cfe6ec;--green:#0f7a4d;--green-bg:#d3f1e2;--amber:#a06a08;--amber-bg:#fbeecd;
       --red:#b02f26;--red-bg:#fbe1de;--blue:#0489a6;--blue-bg:#d4f0f6;
       --input-bg:#ffffff;--hover:#f1fafc;
+      --sidebar-text:#b4d6e0;--sidebar-heading:#ffffff;--sidebar-muted:#5a8898;
+      --sidebar-nav:#7596a1;--sidebar-nav-hover:#cce8ef;
       --shadow-sm:0 1px 2px rgba(8,43,56,.06);--shadow:0 4px 14px rgba(8,43,56,.08);--shadow-lg:0 12px 32px rgba(8,43,56,.16);
     `,
   },
@@ -83,6 +91,8 @@ export const THEMES: ThemeDef[] = [
       --border:#e0d6f2;--green:#237a4b;--green-bg:#d9f1e3;--amber:#a06a08;--amber-bg:#fbeecd;
       --red:#b02a45;--red-bg:#fbe0e5;--blue:#6a30c9;--blue-bg:#ece2fb;
       --input-bg:#ffffff;--hover:#f8f5fd;
+      --sidebar-text:#c4b8de;--sidebar-heading:#ffffff;--sidebar-muted:#7a6898;
+      --sidebar-nav:#9d8cc0;--sidebar-nav-hover:#ddd4f5;
       --shadow-sm:0 1px 2px rgba(36,21,66,.06);--shadow:0 4px 14px rgba(36,21,66,.08);--shadow-lg:0 12px 32px rgba(36,21,66,.16);
     `,
   },
@@ -96,6 +106,8 @@ export const THEMES: ThemeDef[] = [
       --border:#cfe8dc;--green:#0b9763;--green-bg:#d1f2e3;--amber:#9c6a08;--amber-bg:#fbeecd;
       --red:#b02a26;--red-bg:#fbe0de;--blue:#1f6fb2;--blue-bg:#d9eaf9;
       --input-bg:#ffffff;--hover:#f2fbf6;
+      --sidebar-text:#b2d5c4;--sidebar-heading:#ffffff;--sidebar-muted:#5a876e;
+      --sidebar-nav:#75988a;--sidebar-nav-hover:#cce8d8;
       --shadow-sm:0 1px 2px rgba(11,42,31,.06);--shadow:0 4px 14px rgba(11,42,31,.08);--shadow-lg:0 12px 32px rgba(11,42,31,.16);
     `,
   },
@@ -109,6 +121,8 @@ export const THEMES: ThemeDef[] = [
       --border:#efdcc6;--green:#1f7a46;--green-bg:#d9f1e3;--amber:#b06a00;--amber-bg:#fbe7c4;
       --red:#b02a1e;--red-bg:#fbe0dc;--blue:#2f6fb0;--blue-bg:#dbe9f8;
       --input-bg:#fffdfa;--hover:#fdf7f0;
+      --sidebar-text:#e8c4a0;--sidebar-heading:#ffffff;--sidebar-muted:#9a7050;
+      --sidebar-nav:#c09070;--sidebar-nav-hover:#fbe0c0;
       --shadow-sm:0 1px 2px rgba(58,30,12,.06);--shadow:0 4px 14px rgba(58,30,12,.08);--shadow-lg:0 12px 32px rgba(58,30,12,.16);
     `,
   },
@@ -122,6 +136,8 @@ export const THEMES: ThemeDef[] = [
       --border:#f0d3d8;--green:#1f7a46;--green-bg:#d9f1e3;--amber:#a3650b;--amber-bg:#fbeed2;
       --red:#c01a36;--red-bg:#fbdde3;--blue:#2f6fb0;--blue-bg:#dbe9f8;
       --input-bg:#ffffff;--hover:#fdf5f7;
+      --sidebar-text:#e8b0ba;--sidebar-heading:#ffffff;--sidebar-muted:#a06070;
+      --sidebar-nav:#c08090;--sidebar-nav-hover:#f8d0d8;
       --shadow-sm:0 1px 2px rgba(58,13,21,.06);--shadow:0 4px 14px rgba(58,13,21,.08);--shadow-lg:0 12px 32px rgba(58,13,21,.16);
     `,
   },
@@ -135,6 +151,8 @@ export const THEMES: ThemeDef[] = [
       --border:#cde7e4;--green:#0b8f6a;--green-bg:#cff1e5;--amber:#9c6a08;--amber-bg:#fbeecd;
       --red:#b02a26;--red-bg:#fbe0de;--blue:#1f6fb2;--blue-bg:#d9eaf9;
       --input-bg:#ffffff;--hover:#f1fbfa;
+      --sidebar-text:#a8d4d0;--sidebar-heading:#ffffff;--sidebar-muted:#568a86;
+      --sidebar-nav:#729a96;--sidebar-nav-hover:#c8e8e5;
       --shadow-sm:0 1px 2px rgba(8,48,46,.06);--shadow:0 4px 14px rgba(8,48,46,.08);--shadow-lg:0 12px 32px rgba(8,48,46,.16);
     `,
   },
@@ -148,6 +166,8 @@ export const THEMES: ThemeDef[] = [
       --border:#f0d3de;--green:#1f7a46;--green-bg:#d9f1e3;--amber:#a3650b;--amber-bg:#fbeed2;
       --red:#b3263b;--red-bg:#fbdde3;--blue:#2f6fb0;--blue-bg:#dbe9f8;
       --input-bg:#ffffff;--hover:#fdf5f8;
+      --sidebar-text:#e8b4c8;--sidebar-heading:#ffffff;--sidebar-muted:#a06880;
+      --sidebar-nav:#c090a8;--sidebar-nav-hover:#f8d0e0;
       --shadow-sm:0 1px 2px rgba(58,16,32,.06);--shadow:0 4px 14px rgba(58,16,32,.08);--shadow-lg:0 12px 32px rgba(58,16,32,.16);
     `,
   },
@@ -161,6 +181,8 @@ export const THEMES: ThemeDef[] = [
       --border:#ecdfbe;--green:#1f7a46;--green-bg:#d9f1e3;--amber:#a3650b;--amber-bg:#fbe7c4;
       --red:#b02a1e;--red-bg:#fbe0dc;--blue:#2f6fb0;--blue-bg:#dbe9f8;
       --input-bg:#fffdf6;--hover:#fdfaf0;
+      --sidebar-text:#ecd19c;--sidebar-heading:#ffffff;--sidebar-muted:#a08a5a;
+      --sidebar-nav:#c8ac74;--sidebar-nav-hover:#f8e8c4;
       --shadow-sm:0 1px 2px rgba(51,40,13,.06);--shadow:0 4px 14px rgba(51,40,13,.08);--shadow-lg:0 12px 32px rgba(51,40,13,.16);
     `,
   },
@@ -174,6 +196,8 @@ export const THEMES: ThemeDef[] = [
       --border:#dbdaf0;--green:#227047;--green-bg:#d9f1e3;--amber:#a06a08;--amber-bg:#fbeecd;
       --red:#b0334a;--red-bg:#fbe0e5;--blue:#4b4bd8;--blue-bg:#e3e3fb;
       --input-bg:#ffffff;--hover:#f6f6fd;
+      --sidebar-text:#c3c1e6;--sidebar-heading:#ffffff;--sidebar-muted:#7674a8;
+      --sidebar-nav:#9c9ad0;--sidebar-nav-hover:#dedcf7;
       --shadow-sm:0 1px 2px rgba(27,26,69,.06);--shadow:0 4px 14px rgba(27,26,69,.08);--shadow-lg:0 12px 32px rgba(27,26,69,.16);
     `,
   },
@@ -187,6 +211,8 @@ export const THEMES: ThemeDef[] = [
       --border:#d9dfe5;--green:#2a7349;--green-bg:#d9f1e3;--amber:#946608;--amber-bg:#fbeecd;
       --red:#b0332c;--red-bg:#fbe0dd;--blue:#3d6b96;--blue-bg:#dce8f3;
       --input-bg:#ffffff;--hover:#f6f8fa;
+      --sidebar-text:#c3ccd4;--sidebar-heading:#ffffff;--sidebar-muted:#6d7c88;
+      --sidebar-nav:#96a4b0;--sidebar-nav-hover:#e4e9ee;
       --shadow-sm:0 1px 2px rgba(27,35,43,.05);--shadow:0 4px 14px rgba(27,35,43,.07);--shadow-lg:0 12px 32px rgba(27,35,43,.14);
     `,
   },
@@ -201,6 +227,8 @@ export const THEMES: ThemeDef[] = [
       --border:#222222;--green:#4fd47f;--green-bg:#0e2a18;--amber:#ffbf47;--amber-bg:#33250a;
       --red:#ff6b63;--red-bg:#3a1210;--blue:#7aa2ff;--blue-bg:#121e33;
       --input-bg:#0f0f0f;--hover:#141414;
+      --sidebar-text:#c0c0c0;--sidebar-heading:#ffffff;--sidebar-muted:#606060;
+      --sidebar-nav:#909090;--sidebar-nav-hover:#e0e0e0;
       --shadow-sm:0 1px 2px rgba(0,0,0,.8);--shadow:0 4px 14px rgba(0,0,0,.85);--shadow-lg:0 12px 32px rgba(0,0,0,.95);
     `,
   },
@@ -214,6 +242,8 @@ export const THEMES: ThemeDef[] = [
       --border:#cfe9df;--green:#17a882;--green-bg:#d2f4e8;--amber:#9c6a08;--amber-bg:#fbeecd;
       --red:#b02a26;--red-bg:#fbe0de;--blue:#2f7fb5;--blue-bg:#dbecf9;
       --input-bg:#ffffff;--hover:#f3fcf8;
+      --sidebar-text:#b0ddcd;--sidebar-heading:#ffffff;--sidebar-muted:#588a79;
+      --sidebar-nav:#78a294;--sidebar-nav-hover:#ccefe1;
       --shadow-sm:0 1px 2px rgba(13,51,40,.06);--shadow:0 4px 14px rgba(13,51,40,.08);--shadow-lg:0 12px 32px rgba(13,51,40,.16);
     `,
   },
@@ -253,10 +283,12 @@ export function getTheme(themeId: string | null | undefined): ThemeDef {
   return THEMES.find((t) => t.id === id) || THEMES[1];
 }
 
+/**
+ * The Punal Flex default theme is Modern Light and must stay exactly that on a
+ * fresh install. An earlier build followed the OS dark-mode preference, which
+ * changed the default look of the app; the theme is now always opt-in.
+ */
 export function defaultTheme(): string {
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-    return 'midnight-dark';
-  }
   return DEFAULT_THEME_ID;
 }
 

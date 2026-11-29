@@ -728,7 +728,7 @@ export function BillingPage() {
       </div>
 
       {/* mobile sticky save bar */}
-      <div className="mobile-only" style={{ position: 'fixed', left: 0, right: 0, bottom: 62, zIndex: 35, padding: '8px 12px', background: 'rgba(255,255,255,0.96)', borderTop: '1px solid var(--border)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="mobile-only" style={{ position: 'fixed', left: 0, right: 0, bottom: 62, zIndex: 35, padding: '8px 12px', background: 'var(--card)', borderTop: '1px solid var(--border)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 11.5, color: 'var(--text-3)', fontWeight: 600 }}>Total</div>
           <div style={{ fontWeight: 800, fontSize: 17 }}>{formatINR(totals.total)}</div>

@@ -181,6 +181,25 @@ export interface BusinessSettings {
   payment?: PaymentQrSettings | null;
 }
 
+/**
+ * A business expense (flex material, ink, rent, salary…).
+ *
+ * Purely additive: it lives in its own `expenses` collection and never touches
+ * invoices, payments, ledger balances or any existing financial record.
+ */
+export interface Expense {
+  id: string;
+  /** Expense date — YYYY-MM-DD (local). */
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  method: string; // Cash / UPI / Card / Bank Transfer / Other
+  note: string;
+  createdAt: string; // ISO
+  updatedAt: string; // ISO
+}
+
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
 
 export interface DashboardStats {

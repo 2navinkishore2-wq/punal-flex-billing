@@ -33,11 +33,13 @@ import {
   signInWithNativeGoogle,
   signOutNativeGoogle,
   isNativeGoogleConfigured,
+  resetNativeGoogleInitialization,
   NativeGoogleSignInError
 } from './lib/nativeGoogle';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetNativeGoogleInitialization();
 });
 
 afterEach(() => {
@@ -96,7 +98,7 @@ describe('signInWithNativeGoogle', () => {
 
     const user = await signInWithNativeGoogle();
     expect(mocks.initialize).toHaveBeenCalledWith({
-      google: { webClientId: '123456-web.apps.googleusercontent.com' }
+      google: { webClientId: '123456-web.apps.googleusercontent.com', mode: 'online' }
     });
     expect(mocks.login).toHaveBeenCalledWith({ provider: 'google', options: {} });
     expect(user.idToken).toBe('google-id-token-xyz');
@@ -104,8 +106,27 @@ describe('signInWithNativeGoogle', () => {
     expect(user.name).toBe('Alice');
   });
 
-  it('throws NO_ID_TOKEN when plugin returns offline response', async () => {
+  it('reuses the plugin initialization across retries', async () => {
     vi.mocked(isNative).mockReturnValue(true);
+    vi.stubEnv('VITE_GOOGLE_WEB_CLIENT_ID', '123456-web.apps.googleusercontent.com');
+    mocks.initialize.mockResolvedValue(undefined);
+    mocks.login.mockResolvedValue({
+      provider: 'google',
+      result: {
+        idToken: 'google-id-token-xyz',
+        responseType: 'online',
+        accessToken: null,
+        profile: null
+      }
+    });
+
+    await signInWithNativeGoogle();
+    await signInWithNativeGoogle();
+    expect(mocks.initialize).toHaveBeenCalledTimes(1);
+    expect(mocks.login).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws NO_ID_TOKEN when plugin returns offline response', async () => {    vi.mocked(isNative).mockReturnValue(true);
     vi.stubEnv('VITE_GOOGLE_WEB_CLIENT_ID', '123456-web.apps.googleusercontent.com');
 
     mocks.initialize.mockResolvedValue(undefined);

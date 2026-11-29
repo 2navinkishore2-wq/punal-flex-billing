@@ -30,10 +30,7 @@ export function LoginPage() {
       await app.signInGoogle();
       // onAuthChange will flip the user state and redirect
     } catch (e) {
-      // TEMP-DIAG: surface the exact underlying error until the root cause is
-      // identified (then revert to the friendly message).
-      const msg = (e as Error).message;
-      setError(msg.includes('cancelled') ? 'Sign-in was cancelled.' : `Google sign-in failed: ${msg}`);
+      setError(googleSignInErrorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -128,8 +125,36 @@ export function LoginPage() {
   );
 }
 
-function GoogleIcon() {
-  return (
+/**
+ * Turn native/Firebase auth failures into an actionable message. Never shows a
+ * raw redirect URL, token or browser error page.
+ */
+function googleSignInErrorMessage(e: unknown): string {
+  const code = (e as { code?: unknown })?.code;
+  const raw = e instanceof Error ? e.message : String(e ?? '');
+  const msg = raw.replace(/https?:\/\/\S+/gi, '[link]');
+  if (code === 'CANCELLED' || /cancell?ed/i.test(msg)) {
+    return 'Sign-in was cancelled.';
+  }
+  if (code === 'NOT_CONFIGURED' || /not configured|VITE_GOOGLE_WEB_CLIENT_ID/i.test(msg)) {
+    return 'Google Sign-In is not configured in this build. Please install the official release build.';
+  }
+  if (/developer console|DEVELOPER_ERROR|\b10:|signing certificate|SHA-1/i.test(msg)) {
+    return (
+      'Google rejected this app build. The release signing certificate is not registered for this ' +
+      'package in the Firebase/Google Cloud project. Please install the official release APK, or contact support.'
+    );
+  }
+  if (/no credentials|no matching credential|no account|\b16:|credential manager/i.test(msg)) {
+    return 'No Google account is available on this device. Add a Google account in Android Settings, then try again.';
+  }
+  if (/network|offline|timeout|unreachable|failed to fetch/i.test(msg)) {
+    return 'Could not reach Google. Check your internet connection and try again.';
+  }
+  return `Google sign-in failed. ${msg}`;
+}
+
+function GoogleIcon() {  return (
     <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
       <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.2 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
       <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.2 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
